@@ -1,1 +1,44 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+@import '@fontsource-variable/hanken-grotesk';
+
+/* Every colour in the app. light-dark(a, b) uses a in light mode and b in dark mode. */
+@theme {
+  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --color-page: light-dark(#f6faf9, #0b1a1b);
+  --color-panel: light-dark(#ffffff, #112526);
+  --color-ink: light-dark(#0f2e2e, #e4f2f0);
+  --color-soft: light-dark(#4c6968, #9dbab7);
+  --color-line: light-dark(#cfe0dd, #244042);
+  --color-wash: light-dark(#dff0ec, #17393a);
+  --color-deep: light-dark(#0b5d5b, #0d4947);
+  --color-water: light-dark(#7cc4bb, #4fa79e);
+  --color-coral: #ff6b4a;
+  --color-coral-ink: #2b0d05;
+}
+
+:root {
+  color-scheme: light dark; /* follow the device */
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-coral);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

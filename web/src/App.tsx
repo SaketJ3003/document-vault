@@ -1,24 +1,30 @@
-import { useEffect, useState } from 'react';
-import { getHealth } from './lib/api';
+import { Route, Routes, useNavigate } from 'react-router';
+import { Layout } from './components/Layout';
+import { Message } from './components/Message';
+import { HomePage } from './pages/HomePage';
+import { LoginPage } from './pages/LoginPage';
+import { SettingsPage } from './pages/SettingsPage';
 
 export function App() {
-  const [message, setMessage] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    getHealth()
-      .then((health) => setMessage(health.message))
-      .catch(() => setFailed(true));
-  }, []);
-
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-3 px-6">
-      <h1 className="text-3xl font-semibold">Document Vault</h1>
-      {failed ? (
-        <p role="alert">Could not reach the server. Check that it is running, then reload.</p>
-      ) : (
-        <p role="status">{message ?? 'Contacting the server…'}</p>
-      )}
-    </main>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<Layout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
+
+function NotFoundPage() {
+  const navigate = useNavigate();
+  return (
+    <Message
+      title="This page does not exist"
+      text="The address may be mistyped."
+      action={{ label: 'Go to Home', onClick: () => navigate('/') }}
+    />
   );
 }

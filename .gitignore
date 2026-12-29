@@ -6,6 +6,7 @@
 # Installed packages and build output
 node_modules/
 dist/
+server/src/generated/
 coverage/
 *.tsbuildinfo
 
