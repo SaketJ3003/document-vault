@@ -1,0 +1,24 @@
+# Secrets: only .env.example may be committed
+.env
+.env.*
+!.env.example
+
+# Installed packages and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Uploaded files when running on a laptop
+storage-local/
+
+# Test output
+test-results/
+playwright-report/
+
+# Logs, editor and system files
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
