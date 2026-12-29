@@ -57,8 +57,44 @@ model Document {
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner      User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  shareLinks ShareLink[]
 
   @@index([ownerId, createdAt])
   @@map("documents")
+}
+
+/// A link has no owner column. Its owner is always the owner of its document.
+model ShareLink {
+  id            String   @id @default(uuid()) @db.Uuid
+  documentId    String   @map("document_id") @db.Uuid
+  tokenHash     String   @unique @map("token_hash")
+  expiresAt     DateTime @map("expires_at") @db.Timestamptz(3)
+  maxDownloads  Int      @map("max_downloads")
+  downloadsUsed Int      @default(0) @map("downloads_used")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  document Document      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  events   AccessEvent[]
+
+  @@index([documentId])
+  @@map("share_links")
+}
+
+enum AccessType {
+  OPENED
+  DOWNLOADED
+}
+
+model AccessEvent {
+  id          String     @id @default(uuid()) @db.Uuid
+  shareLinkId String     @map("share_link_id") @db.Uuid
+  type        AccessType
+  device      String // for example "Chrome on Android"
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  shareLink ShareLink @relation(fields: [shareLinkId], references: [id], onDelete: Cascade)
+
+  @@index([shareLinkId, createdAt])
+  @@map("access_events")
 }

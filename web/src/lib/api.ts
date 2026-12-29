@@ -19,6 +19,14 @@ async function request(path: string, options?: RequestInit): Promise<Response> {
   return response;
 }
 
+function sendJson(path: string, method: 'POST' | 'PATCH', body: object): Promise<Response> {
+  return request(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
 export type Me = {
   name: string;
   email: string | null;
@@ -82,12 +90,7 @@ export async function updateDocument(
   id: string,
   changes: { name?: string; category?: Category },
 ): Promise<VaultDocument> {
-  const response = await request(`/documents/${id}`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(changes),
-  });
-  return response.json();
+  return (await sendJson(`/documents/${id}`, 'PATCH', changes)).json();
 }
 
 export async function deleteDocument(id: string): Promise<void> {
@@ -95,3 +98,49 @@ export async function deleteDocument(id: string): Promise<void> {
 }
 
 export const fileUrl = (id: string) => `/api/documents/${id}/file`;
+
+export type LinkStatus = 'ACTIVE' | 'EXPIRED' | 'USED_UP';
+
+export type ShareLink = {
+  id: string;
+  status: LinkStatus;
+  expiresAt: string;
+  maxDownloads: number;
+  downloadsUsed: number;
+  createdAt: string;
+  document: { id: string; name: string };
+};
+
+export async function listLinks(documentId?: string): Promise<ShareLink[]> {
+  return (await request(documentId ? `/links?documentId=${documentId}` : '/links')).json();
+}
+
+export type NewLinkOptions = { expiresInHours: number; maxDownloads: number };
+
+/** The answer is the only time the full address is available. */
+export async function createLink(
+  documentId: string,
+  options: NewLinkOptions,
+): Promise<{ url: string; link: ShareLink }> {
+  return (await sendJson(`/documents/${documentId}/links`, 'POST', options)).json();
+}
+
+export type SharedFile = {
+  sharedBy: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  downloadsLeft: number;
+  maxDownloads: number;
+  createdAt: string;
+  expiresAt: string;
+};
+
+export async function openSharedLink(token: string): Promise<SharedFile> {
+  return (await request(`/public/links/${encodeURIComponent(token)}/open`, { method: 'POST' })).json();
+}
+
+export async function downloadSharedFile(token: string): Promise<Blob> {
+  const path = `/public/links/${encodeURIComponent(token)}/download`;
+  return (await request(path, { method: 'POST' })).blob();
+}

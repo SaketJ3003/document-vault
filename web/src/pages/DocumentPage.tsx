@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router';
 import { Button } from '../components/Button';
 import { PageHeader } from '../components/Layout';
 import { Message } from '../components/Message';
+import { ShareSection } from '../components/ShareSection';
 import {
   ApiError,
   CATEGORIES,
@@ -53,7 +54,10 @@ export function DocumentPage() {
         </a>
       </PageHeader>
       <main className="mx-auto grid max-w-6xl gap-12 px-5 py-10 sm:px-8 md:grid-cols-[1.6fr_1fr]">
-        <Preview document={document.data} />
+        <div className="grid min-w-0 content-start gap-12">
+          <Preview document={document.data} />
+          <ShareSection documentId={document.data.id} />
+        </div>
         <div className="grid content-start gap-10">
           <Details key={document.data.id} document={document.data} />
           <DeleteDocument document={document.data} />
@@ -179,7 +183,7 @@ function DeleteDocument({ document }: { document: VaultDocument }) {
         <h2 id="delete-title" className="text-2xl font-medium break-words">
           Delete “{document.name}”?
         </h2>
-        <p className="mt-3 text-soft">The file is removed for good. This cannot be undone.</p>
+        <p className="mt-3 text-soft">The file is removed for good and its share links stop working. This cannot be undone.</p>
         {deleting.isError && (
           <p role="alert" className="mt-3">
             Not deleted: {deleting.error.message}. Please try again.

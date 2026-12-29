@@ -12,6 +12,8 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
         // Fail after 10 seconds instead of waiting forever if the database is unreachable.
         connectionTimeoutMillis: 10_000,
       }),
+      // When many requests arrive together, let them wait their turn for a connection.
+      transactionOptions: { maxWait: 10_000, timeout: 10_000 },
     });
   }
 
