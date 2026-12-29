@@ -2,6 +2,9 @@
 
 Store important documents and share them through links that expire.
 
+**Live: https://document-vault-inp6.onrender.com** Choose "Try demo" to look around without an account. Free hosting
+sleeps when nobody visits, so the first page can take about a minute.
+
 People often send marksheets, rent agreements and ID papers as chat attachments, where the files stay forever.
 Here you send a link instead. It stops working after a date you choose, or after a number of downloads you choose.
 You can see when it was used, and cancel it at any time.
