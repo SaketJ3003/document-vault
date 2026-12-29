@@ -37,3 +37,13 @@ test('a link with one download gives the file once, then refuses', async ({ brow
   await page.goto('/home');
   await expect(page.getByText('File downloaded: Health insurance policy')).toBeVisible();
 });
+
+for (const start of ['/', '/login']) {
+  test(`the privacy policy and terms open from ${start} without an account`, async ({ page }) => {
+    for (const title of ['Privacy policy', 'Terms of service']) {
+      await page.goto(start);
+      await page.getByRole('link', { name: title }).click();
+      await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    }
+  });
+}

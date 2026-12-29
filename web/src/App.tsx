@@ -6,8 +6,10 @@ import { HomePage } from './pages/HomePage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { LinksPage } from './pages/LinksPage';
+import { PrivacyPage } from './pages/PrivacyPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SharePage } from './pages/SharePage';
+import { TermsPage } from './pages/TermsPage';
 import { VaultPage } from './pages/VaultPage';
 
 export function App() {
@@ -15,6 +17,8 @@ export function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
       <Route path="/s/:token" element={<SharePage />} />
       <Route element={<Layout />}>
         <Route path="/home" element={<HomePage />} />

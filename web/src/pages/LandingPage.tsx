@@ -1,6 +1,7 @@
 import { Link, Navigate } from 'react-router';
 import { DemoButton } from '../components/DemoButton';
 import { DrainingLink } from '../components/DrainingLink';
+import { LegalLinks } from '../components/LegalLinks';
 import { Waves } from '../components/Waves';
 import { useMe } from '../lib/useMe';
 
@@ -79,6 +80,7 @@ export function LandingPage() {
             end-to-end encrypted, so our server is able to read them. A link cannot take back a file that
             somebody has already downloaded.
           </p>
+          <LegalLinks className="mt-6" />
         </div>
       </footer>
     </>

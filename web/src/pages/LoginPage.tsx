@@ -1,5 +1,6 @@
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { DemoButton } from '../components/DemoButton';
+import { LegalLinks } from '../components/LegalLinks';
 import { Waves } from '../components/Waves';
 import { useMe } from '../lib/useMe';
 
@@ -45,6 +46,7 @@ export function LoginPage() {
             which means our server is able to read them.
           </p>
         </div>
+        <LegalLinks className="mt-5 justify-center" />
       </main>
     </div>
   );
