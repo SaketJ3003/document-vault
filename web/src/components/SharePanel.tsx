@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { createLink, type VaultDocument } from '../lib/api';
 import { plural } from '../lib/format';
 import { useMe } from '../lib/useMe';
 import { PaperBoatScene } from './art/PaperBoatScene';
 import { Button } from './Button';
+import { closeDialog, Dialog } from './ui/Dialog';
 import { Choices, Stepper, Switch, TextField } from './ui/fields';
-import { Icon } from './ui/Icon';
 import { Notice } from './ui/surfaces';
 
 const TIMES = [
@@ -17,53 +17,21 @@ const TIMES = [
 ];
 const SHORTEST_PASSWORD = 6;
 
-/** Creates a share link: first the choices, then the finished link. On phones it comes up from the bottom. */
+/** Creates a share link: first the choices, then the finished link. */
 export function SharePanel({ document, onClose }: { document: VaultDocument; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [created, setCreated] = useState<{ url: string; hasPassword: boolean }>();
-  const close = () => dialog.current?.close();
-
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
 
   return (
-    <dialog
-      ref={dialog}
-      onClose={onClose}
-      onClick={(event) => {
-        // Only a click beside the panel lands on the dialog itself.
-        if (event.target === event.currentTarget) {
-          close();
-        }
-      }}
-      aria-labelledby="share-title"
-      className="mx-0 mt-auto mb-0 max-h-[94dvh] w-full max-w-none rounded-t-card bg-panel text-ink transition duration-200 backdrop:bg-black/50 starting:translate-y-10 starting:opacity-0 sm:m-auto sm:w-[34rem] sm:rounded-card"
-    >
-      <div className="grid gap-6 px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-8">
-        <div className="flex items-start justify-between gap-4">
-          <h2 id="share-title" className="min-w-0 pt-1.5 text-[1.625rem] leading-tight font-semibold tracking-tight break-words">
-            {created ? 'Copy your link now' : `Share “${document.name}”`}
-          </h2>
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={close}
-            className="-mr-1.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-teal transition duration-150 hover:bg-wash active:scale-95"
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-        {created ? (
-          <>
-            <PaperBoatScene category={document.category} />
-            <FinishedLink {...created} onDone={close} />
-          </>
-        ) : (
-          <LinkForm documentId={document.id} onCreated={setCreated} />
-        )}
-      </div>
-    </dialog>
+    <Dialog title={created ? 'Copy your link now' : `Share “${document.name}”`} onClose={onClose}>
+      {created ? (
+        <>
+          <PaperBoatScene category={document.category} />
+          <FinishedLink {...created} />
+        </>
+      ) : (
+        <LinkForm documentId={document.id} onCreated={setCreated} />
+      )}
+    </Dialog>
   );
 }
 
@@ -151,7 +119,7 @@ function LinkForm({ documentId, onCreated }: LinkFormProps) {
   );
 }
 
-function FinishedLink({ url, hasPassword, onDone }: { url: string; hasPassword: boolean; onDone: () => void }) {
+function FinishedLink({ url, hasPassword }: { url: string; hasPassword: boolean }) {
   const address = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
 
@@ -184,7 +152,7 @@ function FinishedLink({ url, hasPassword, onDone }: { url: string; hasPassword: 
         <Button autoFocus icon={copied === 'yes' ? 'check' : 'copy'} className="flex-1" onClick={copy}>
           {copied === 'yes' ? 'Copied' : 'Copy link'}
         </Button>
-        <Button look="quiet" onClick={onDone}>
+        <Button look="quiet" onClick={closeDialog}>
           Done
         </Button>
       </div>

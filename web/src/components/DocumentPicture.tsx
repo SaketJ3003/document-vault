@@ -8,7 +8,7 @@ import { Skeleton } from './ui/surfaces';
 /** The first page of a document as a clean picture, on a quiet table. */
 export function DocumentPicture({ document }: { document: VaultDocument }) {
   const picture = useQuery({
-    queryKey: ['picture', document.id],
+    queryKey: ['picture', document.id, 'large'],
     queryFn: () => drawPicture(document, 1400),
     staleTime: Infinity, // a stored file never changes
     retry: false,

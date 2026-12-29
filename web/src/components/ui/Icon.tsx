@@ -133,6 +133,22 @@ const ICONS = {
       <circle cx="12" cy="17" r="1.600" />
     </>
   ),
+  grid: (
+    <>
+      <rect x="3" y="3" width="8" height="10" rx="2.500" />
+      <rect {...back} x="13" y="3" width="8" height="6" rx="2.500" />
+      <rect {...back} x="3" y="15" width="8" height="6" rx="2.500" />
+      <rect x="13" y="11" width="8" height="10" rx="2.500" />
+    </>
+  ),
+  list: (
+    <>
+      <rect x="3" y="4" width="5" height="5" rx="1.800" />
+      <rect {...back} x="10" y="4.500" width="11" height="4" rx="2" />
+      <rect x="3" y="14" width="5" height="5" rx="1.800" />
+      <rect {...back} x="10" y="14.500" width="11" height="4" rx="2" />
+    </>
+  ),
   open: (
     <>
       <path {...back} d="M6.500 5H10a1.500 1.500 0 0 1 0 3H7a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3a1.500 1.500 0 0 1 3 0v3.500A3.500 3.500 0 0 1 15.500 21h-9A3.500 3.500 0 0 1 3 17.500v-9A3.500 3.500 0 0 1 6.500 5z" />

@@ -51,7 +51,7 @@ type SwitchProps = { label: string; hint?: string; checked: boolean; onChange: (
 
 export function Switch({ label, hint, checked, onChange }: SwitchProps) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-6">
+    <label className="relative flex min-h-11 cursor-pointer items-center justify-between gap-6">
       <span>
         <span className="block font-semibold">{label}</span>
         {hint && <span className="block text-soft">{hint}</span>}
@@ -121,11 +121,12 @@ export function Choices<T extends string | number>({ legend, hideLegend, look, o
       ? 'min-h-16 rounded-3xl px-3 text-center text-lg'
       : 'min-h-11 rounded-full px-5 whitespace-nowrap';
   return (
-    <fieldset>
+    // Chips scroll sideways on phones, so the group itself must be allowed to be narrow.
+    <fieldset className="min-w-0 max-w-full">
       <legend className={hideLegend ? 'sr-only' : 'mb-2.5 font-semibold'}>{legend}</legend>
-      <div className={look === 'tiles' ? 'grid grid-cols-2 gap-2.5 sm:grid-cols-4' : 'flex flex-wrap gap-2.5'}>
+      <div className={look === 'tiles' ? 'grid grid-cols-2 gap-2.5 sm:grid-cols-4' : '-mx-5 flex gap-2.5 overflow-x-auto px-5 py-1.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0'}>
         {options.map((option) => (
-          <label key={option.value} className="cursor-pointer">
+          <label key={option.value} className="relative cursor-pointer">
             <input
               type="radio"
               name={name}
