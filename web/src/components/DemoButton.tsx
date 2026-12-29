@@ -11,12 +11,13 @@ export function DemoButton({ look }: { look?: 'main' | 'quiet' }) {
 
   return (
     <>
-      <Button look={look} disabled={starting.isPending} onClick={() => starting.mutate()}>
-        {starting.isPending ? 'Preparing your demo…' : 'Try demo'}
+      {/* It keeps loading until the new page is there. */}
+      <Button look={look} loading={starting.isPending || starting.isSuccess} onClick={() => starting.mutate()}>
+        {starting.isPending || starting.isSuccess ? 'Packing your trunk…' : 'Try demo'}
       </Button>
       {starting.isError && (
         <p role="alert" className="basis-full">
-          The demo did not start: {starting.error.message}.
+          The demo did not start. Wait a moment, then try again.
         </p>
       )}
     </>

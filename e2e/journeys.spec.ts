@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test('a link with one download gives the file once, then refuses', async ({ browser, page }) => {
   // The sender starts a demo and shares a document.
   await page.goto('/');
-  await page.getByRole('button', { name: 'Try demo' }).click();
+  await page.getByRole('button', { name: 'Try demo' }).first().click();
   await expect(page.getByText('You are in the demo')).toBeVisible();
 
   await page.getByRole('link', { name: 'Open vault' }).click();

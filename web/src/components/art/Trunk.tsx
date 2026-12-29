@@ -1,12 +1,26 @@
 import type { Category } from '../../lib/api';
 import { Paper } from './Paper';
 
-// Where the papers stand in the open trunk, from the back to the front.
-const PLACES = [
-  { x: 34, y: 24, turn: -13 },
-  { x: 214, y: 20, turn: 12 },
-  { x: 92, y: 0, turn: -4 },
-  { x: 156, y: 12, turn: 5 },
+type Place = { x: number; y: number; turn: number };
+
+// Where the papers stand in the open trunk, from the back to the front, for one to four papers.
+const PLACES: Place[][] = [
+  [{ x: 122, y: 8, turn: 5 }],
+  [
+    { x: 76, y: 14, turn: -8 },
+    { x: 168, y: 8, turn: 7 },
+  ],
+  [
+    { x: 42, y: 24, turn: -11 },
+    { x: 200, y: 22, turn: 11 },
+    { x: 122, y: 2, turn: -2 },
+  ],
+  [
+    { x: 34, y: 24, turn: -13 },
+    { x: 214, y: 20, turn: 12 },
+    { x: 92, y: 0, turn: -4 },
+    { x: 156, y: 12, turn: 5 },
+  ],
 ];
 
 /**
@@ -22,7 +36,7 @@ export function Trunk({ papers = [], className = '' }: { papers?: Category[]; cl
         <>
           {/* The lid leans back behind the papers, so we see its lining. */}
           <path className="fill-[#1f9089]" d="M22 172v-52a34 34 0 0 1 34-34h228a34 34 0 0 1 34 34v52z" />
-          <path className="fill-[#0a4a48]" d="M36 172v-48a24 24 0 0 1 24-24h220a24 24 0 0 1 24 24v48z" />
+          <path className="fill-[#0e5f5c]" d="M36 172v-48a24 24 0 0 1 24-24h220a24 24 0 0 1 24 24v48z" />
           <path className="fill-brass" d="M78 86h20v14H78zM242 86h20v14h-20z" />
         </>
       ) : (
@@ -31,8 +45,8 @@ export function Trunk({ papers = [], className = '' }: { papers?: Category[]; cl
           <path className="fill-brass" d="M78 102h20v80H78zM242 102h20v80h-20z" />
         </>
       )}
-      {papers.slice(0, PLACES.length).map((category, place) => {
-        const { x, y, turn } = PLACES[place];
+      {papers.slice(0, 4).map((category, index, shown) => {
+        const { x, y, turn } = PLACES[shown.length - 1][index];
         return (
           <g key={category} transform={`rotate(${turn} ${x + 48} ${y + 150})`}>
             <svg x={x} y={y} width="96" height="160">

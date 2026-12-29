@@ -1,6 +1,18 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/hanken-grotesk';
 
+/* dark: follows the choice in Settings, or else the device. */
+@custom-variant dark {
+  :root[data-theme='dark'] & {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) & {
+      @slot;
+    }
+  }
+}
+
 /* The design rules are in DESIGN.md. light-dark(a, b) uses a in light mode and b in dark mode. */
 @theme {
   --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
@@ -75,6 +87,17 @@ body {
 @keyframes breathe {
   50% {
     opacity: 0.55;
+  }
+}
+
+/* A boat on small waves. */
+@keyframes rock {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg) translateY(3px);
   }
 }
 
