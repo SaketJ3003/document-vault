@@ -1,0 +1,39 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+
+test('a link with one download gives the file once, then refuses', async ({ browser, page }) => {
+  // The sender starts a demo and shares a document.
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try demo' }).click();
+  await expect(page.getByText('You are in the demo')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Open vault' }).click();
+  await page.getByRole('link', { name: /Health insurance policy/ }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Downloads allowed')).toHaveValue('1');
+  await dialog.getByRole('button', { name: 'Create link' }).click();
+  await expect(dialog.getByText('Copy your link now')).toBeVisible();
+  const url = await dialog.getByRole('textbox').inputValue();
+
+  // The receiver has no account: a separate browser context shares no cookies with the sender.
+  const receiver = await (await browser.newContext()).newPage();
+  await receiver.goto(url);
+  await expect(receiver.getByText('Health insurance policy.pdf')).toBeVisible();
+  const downloading = receiver.waitForEvent('download');
+  await receiver.getByRole('button', { name: 'Download' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe('Health insurance policy.pdf');
+  expect(await readFile(await download.path())).toEqual(
+    await readFile('server/sample-files/health-insurance.pdf'),
+  );
+
+  // The second try is refused.
+  await receiver.goto(url);
+  await expect(receiver.getByRole('heading', { name: 'This link has no downloads left' })).toBeVisible();
+  await expect(receiver.getByRole('button', { name: 'Download' })).toHaveCount(0);
+
+  // The sender sees what happened.
+  await page.goto('/home');
+  await expect(page.getByText('File downloaded: Health insurance policy')).toBeVisible();
+});

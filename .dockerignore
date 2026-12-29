@@ -1,0 +1,12 @@
+# Never copy secrets, uploads or local files into the image.
+.env
+.env.*
+.git
+.github
+**/node_modules
+**/dist
+server/src/generated
+storage-local
+*.md
+docs
+e2e

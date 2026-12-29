@@ -16,5 +16,23 @@ services:
       timeout: 3s
       retries: 20
 
+  # The whole app in one container, like the live site. Only starts with: npm run docker:start
+  app:
+    profiles: [app]
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql://vault:${POSTGRES_PASSWORD}@db:5432/vault
+      - APP_URL=http://localhost:8080
+    ports:
+      - "127.0.0.1:8080:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
 volumes:
   db-data:
