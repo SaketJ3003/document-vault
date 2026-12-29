@@ -22,6 +22,16 @@ export const config = {
   appUrl: new URL(required('APP_URL')).origin,
   // Uploaded files on a laptop. This folder is in .gitignore.
   storageDir: process.env.STORAGE_DIR ?? join(import.meta.dirname, '../../storage-local'),
+  // Cloud storage for the live site. Without a bucket name, files stay in the folder above.
+  s3: process.env.S3_BUCKET
+    ? {
+        bucket: process.env.S3_BUCKET,
+        endpoint: required('S3_ENDPOINT'),
+        region: required('S3_REGION'),
+        accessKeyId: required('S3_ACCESS_KEY_ID'),
+        secretAccessKey: required('S3_SECRET_ACCESS_KEY'),
+      }
+    : undefined,
   // Optional, so the app can run before Google sign-in is set up.
   googleClientId: process.env.GOOGLE_CLIENT_ID,
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,

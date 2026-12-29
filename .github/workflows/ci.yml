@@ -27,7 +27,13 @@ jobs:
           --health-interval 2s
           --health-timeout 3s
           --health-retries 20
+      # A small stand-in for cloud storage
+      s3:
+        image: adobe/s3mock:5.2.3
+        ports:
+          - 9090:9090
     env:
+      TEST_S3_ENDPOINT: http://localhost:9090
       TEST_DATABASE_URL: postgresql://vault@localhost:5433/vault_test
     steps:
       - uses: actions/checkout@v7
