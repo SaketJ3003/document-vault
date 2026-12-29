@@ -20,6 +20,8 @@ export const config = {
   isProduction: process.env.NODE_ENV === 'production',
   databaseUrl: required('DATABASE_URL'),
   appUrl: new URL(required('APP_URL')).origin,
+  // Uploaded files on a laptop. This folder is in .gitignore.
+  storageDir: process.env.STORAGE_DIR ?? join(import.meta.dirname, '../../storage-local'),
   // Optional, so the app can run before Google sign-in is set up.
   googleClientId: process.env.GOOGLE_CLIENT_ID,
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,

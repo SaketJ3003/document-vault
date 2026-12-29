@@ -1,4 +1,4 @@
-import type { INestApplication } from '@nestjs/common';
+import { ValidationPipe, type INestApplication } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { checkOrigin } from './auth/check-origin.js';
@@ -21,4 +21,6 @@ export function configureApp(app: INestApplication): void {
   );
   app.use(cookieParser());
   app.use(checkOrigin);
+  // Checks every request against its DTO class and drops fields the class does not list.
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 }
