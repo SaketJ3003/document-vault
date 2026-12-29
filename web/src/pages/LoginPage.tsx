@@ -1,4 +1,5 @@
-import { Navigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
+import { DemoButton } from '../components/DemoButton';
 import { Waves } from '../components/Waves';
 import { useMe } from '../lib/useMe';
 
@@ -6,14 +7,17 @@ export function LoginPage() {
   const me = useMe();
   const [params] = useSearchParams();
 
-  if (me.data) {
-    return <Navigate to="/" replace />;
+  // A demo visitor may still want to sign in with a real account.
+  if (me.data && !me.data.isDemo) {
+    return <Navigate to="/home" replace />;
   }
 
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr]">
       <header className="relative bg-deep text-white">
-        <p className="mx-auto max-w-6xl px-5 py-5 text-lg font-semibold sm:px-8">Document Vault</p>
+        <p className="mx-auto max-w-6xl px-5 py-5 text-lg font-semibold sm:px-8">
+          <Link to="/">Document Vault</Link>
+        </p>
         <h1 className="mx-auto max-w-[17em] px-5 pt-8 pb-56 text-center text-4xl leading-[1.1] font-light tracking-tight text-balance sm:text-5xl">
           Keep important documents close. Share them for only as long as needed.
         </h1>
@@ -35,6 +39,7 @@ export function LoginPage() {
             <GoogleLogo />
             Continue with Google
           </a>
+          <DemoButton look="quiet" />
           <p className="text-sm text-soft">
             Only you can open your files unless you share a link. They are not end-to-end encrypted,
             which means our server is able to read them.

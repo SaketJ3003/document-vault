@@ -48,6 +48,14 @@ export async function getMe(): Promise<Me | null> {
   }
 }
 
+export async function startDemo(): Promise<void> {
+  await request('/auth/demo', { method: 'POST' });
+}
+
+export async function deleteAccount(): Promise<void> {
+  await request('/me', { method: 'DELETE' });
+}
+
 export async function signOut(): Promise<void> {
   await request('/auth/logout', { method: 'POST' });
 }
@@ -140,6 +148,16 @@ export type AccessEvent = {
   device: string;
   createdAt: string;
 };
+
+export type HomeData = {
+  recentDocuments: VaultDocument[];
+  activeLinks: ShareLink[];
+  activity: (AccessEvent & { shareLink: { document: { id: string; name: string } } })[];
+};
+
+export async function getHome(): Promise<HomeData> {
+  return (await request('/home')).json();
+}
 
 export async function getLinkHistory(id: string): Promise<AccessEvent[]> {
   return (await request(`/links/${id}/events`)).json();

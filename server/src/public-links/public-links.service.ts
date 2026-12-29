@@ -13,7 +13,7 @@ import { fullFileName } from '../documents/file-type.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { LOCK_MINUTES, MAX_ATTEMPTS, isCorrectPassword } from '../share-links/link-password.js';
 import { getLinkStatus, type LinkStatus } from '../share-links/link-status.js';
-import { Storage } from '../storage/storage.js';
+import { DocumentFiles } from '../storage/document-files.js';
 
 const WHY_CLOSED: Record<Exclude<LinkStatus, 'ACTIVE'>, string> = {
   CANCELLED: 'The sender cancelled this link',
@@ -28,7 +28,7 @@ export class PublicLinksService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly storage: Storage,
+    private readonly files: DocumentFiles,
   ) {}
 
   async open(token: string, device: string) {
@@ -62,7 +62,7 @@ export class PublicLinksService {
     }
 
     // Open the file before counting, so a storage failure does not use up a download.
-    const stream = await this.storage.open(link.document.storageKey).catch((error: unknown) => {
+    const stream = await this.files.open(link.document).catch((error: unknown) => {
       this.logger.error(`Could not read a shared file: ${error}`);
       throw new ServiceUnavailableException('The file cannot be reached right now');
     });

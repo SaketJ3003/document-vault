@@ -1,6 +1,8 @@
 import { Controller, Get, HttpCode, Logger, Post, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { config } from '../config.js';
+import { DemoService } from '../demo/demo.service.js';
+import type { User } from '../generated/prisma/client.js';
 import { UsersService } from '../users/users.service.js';
 import { LOGIN_COOKIE, SESSION_COOKIE, loginCookie, sessionCookie } from './cookies.js';
 import { GoogleService } from './google.service.js';
@@ -16,6 +18,7 @@ export class AuthController {
     private readonly google: GoogleService,
     private readonly users: UsersService,
     private readonly sessions: SessionsService,
+    private readonly demo: DemoService,
   ) {}
 
   @Public()
@@ -53,15 +56,18 @@ export class AuthController {
     try {
       const profile = await this.google.getProfile(code, verifier);
       const user = await this.users.saveGoogleUser(profile);
-      const token = await this.sessions.create(user.id);
-      res.cookie(SESSION_COOKIE, token, {
-        ...sessionCookie,
-        maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000,
-      });
+      await this.startSession(user, res);
       res.redirect(config.appUrl);
     } catch (error) {
       this.failLogin(res, error);
     }
+  }
+
+  @Public()
+  @Post('demo')
+  @HttpCode(204)
+  async startDemo(@Res({ passthrough: true }) res: Response) {
+    await this.startSession(await this.demo.createUser(), res);
   }
 
   // Public, so signing out also works when the session has already expired.
@@ -74,6 +80,14 @@ export class AuthController {
       await this.sessions.delete(token);
     }
     res.clearCookie(SESSION_COOKIE, sessionCookie);
+  }
+
+  private async startSession(user: User, res: Response) {
+    const token = await this.sessions.create(user);
+    res.cookie(SESSION_COOKIE, token, {
+      ...sessionCookie,
+      maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000,
+    });
   }
 
   private failLogin(res: Response, error: unknown) {

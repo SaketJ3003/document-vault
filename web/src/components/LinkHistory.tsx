@@ -1,12 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { getLinkHistory, type AccessEvent } from '../lib/api';
-import { formatDateTime } from '../lib/format';
-
-const EVENT_TEXT: Record<AccessEvent['type'], string> = {
-  OPENED: 'Link opened',
-  DOWNLOADED: 'File downloaded',
-  WRONG_PASSWORD: 'Wrong password entered',
-};
+import { getLinkHistory } from '../lib/api';
+import { EVENT_TEXT, formatDateTime } from '../lib/format';
 
 export function LinkHistory({ linkId }: { linkId: string }) {
   const history = useQuery({

@@ -1,8 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '../components/Button';
+import { ConfirmButton } from '../components/ConfirmButton';
 import { PageHeader } from '../components/Layout';
-import { signOut } from '../lib/api';
+import { deleteAccount, signOut } from '../lib/api';
 import { getTheme, saveTheme, THEMES, type Theme } from '../lib/theme';
 import { useMe } from '../lib/useMe';
 
@@ -18,7 +19,7 @@ export function SettingsPage() {
   const signingOut = useMutation({
     mutationFn: signOut,
     // Load a fresh page, so nothing about this person stays in the browser's memory.
-    onSuccess: () => window.location.assign('/login'),
+    onSuccess: () => window.location.assign('/'),
   });
 
   if (!me) {
@@ -50,7 +51,11 @@ export function SettingsPage() {
               <p className="break-words text-soft">{me.email}</p>
             </div>
           </div>
-          <p className="mt-3 text-sm text-soft">Your name and picture come from Google.</p>
+          <p className="mt-3 text-sm text-soft">
+            {me.isDemo
+              ? 'This is a demo account without an email address.'
+              : 'Your name and picture come from Google.'}
+          </p>
         </section>
 
         <fieldset>
@@ -84,6 +89,25 @@ export function SettingsPage() {
               Could not sign out. Check your connection and try again.
             </p>
           )}
+        </section>
+
+        <section>
+          <h2 className="mb-2 text-xl font-medium">Delete account</h2>
+          <p className="mb-4 max-w-prose text-soft">
+            Removes your documents, links, history and profile from our server.
+          </p>
+          <ConfirmButton
+            label="Delete my account"
+            className="min-h-12 cursor-pointer rounded-full border border-line bg-panel px-6 font-semibold hover:bg-wash"
+            question="Delete your account and all documents?"
+            text="Every file is removed for good and every share link stops working. This cannot be undone."
+            confirm="Delete everything"
+            keep="Keep my account"
+            action={async () => {
+              await deleteAccount();
+              window.location.assign('/');
+            }}
+          />
         </section>
       </main>
     </>

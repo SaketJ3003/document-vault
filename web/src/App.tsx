@@ -3,6 +3,7 @@ import { Layout } from './components/Layout';
 import { Message } from './components/Message';
 import { DocumentPage } from './pages/DocumentPage';
 import { HomePage } from './pages/HomePage';
+import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { LinksPage } from './pages/LinksPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -12,10 +13,11 @@ import { VaultPage } from './pages/VaultPage';
 export function App() {
   return (
     <Routes>
+      <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/s/:token" element={<SharePage />} />
       <Route element={<Layout />}>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/home" element={<HomePage />} />
         <Route path="/vault" element={<VaultPage />} />
         <Route path="/documents/:id" element={<DocumentPage />} />
         <Route path="/links" element={<LinksPage />} />
@@ -32,7 +34,7 @@ function NotFoundPage() {
     <Message
       title="This page does not exist"
       text="The address may be mistyped."
-      action={{ label: 'Go to Home', onClick: () => navigate('/') }}
+      action={{ label: 'Go to Home', onClick: () => navigate('/home') }}
     />
   );
 }

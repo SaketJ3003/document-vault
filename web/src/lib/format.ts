@@ -1,3 +1,11 @@
+import type { AccessEvent } from './api';
+
+export const EVENT_TEXT: Record<AccessEvent['type'], string> = {
+  OPENED: 'Link opened',
+  DOWNLOADED: 'File downloaded',
+  WRONG_PASSWORD: 'Wrong password entered',
+};
+
 /** 1572864 becomes "1.5 MB". */
 export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) {
