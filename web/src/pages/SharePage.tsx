@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { Button } from '../components/Button';
 import { TideLine } from '../components/TideLine';
@@ -36,30 +36,38 @@ export function SharePage() {
   }
   return (
     <ShareLayout title={`${shared.data.sharedBy} shared a document with you`}>
-      <DownloadCard token={token} file={shared.data} />
+      <DownloadCard token={token} shared={shared.data} />
     </ShareLayout>
   );
 }
 
-function DownloadCard({ token, file }: { token: string; file: SharedFile }) {
+function DownloadCard({ token, shared }: { token: string; shared: SharedFile }) {
+  const [password, setPassword] = useState('');
   const downloading = useMutation({
-    mutationFn: () => downloadSharedFile(token),
-    onSuccess: (content) => saveFile(content, file.fileName),
+    mutationFn: () => downloadSharedFile(token, password || undefined),
+    onSuccess: ({ content, fileName }) => saveFile(content, fileName),
   });
   const ended = downloading.error instanceof ApiError && downloading.error.status === 410;
-  const downloadsLeft = file.downloadsLeft - (downloading.isSuccess ? 1 : 0);
+  const downloadsLeft = shared.downloadsLeft - (downloading.isSuccess ? 1 : 0);
 
   return (
     <>
-      <div>
-        <h2 className="text-2xl font-medium break-words">{file.fileName}</h2>
-        <p className="text-soft">{describeFile(file)}</p>
-      </div>
+      {shared.file ? (
+        <div>
+          <h2 className="text-2xl font-medium break-words">{shared.file.name}</h2>
+          <p className="text-soft">{describeFile(shared.file)}</p>
+        </div>
+      ) : (
+        <div>
+          <h2 className="text-2xl font-medium">Protected document</h2>
+          <p className="text-soft">Ask the sender for the password if you do not have it.</p>
+        </div>
+      )}
       <div className="grid gap-2.5">
-        <TideLine {...file} downloadsLeft={downloadsLeft} />
+        <TideLine {...shared} downloadsLeft={downloadsLeft} />
         <p className="flex flex-wrap justify-between gap-x-6">
           <span>{plural(downloadsLeft, 'download')} left</span>
-          <span className="text-soft">Ends {formatDateTime(file.expiresAt)}</span>
+          <span className="text-soft">Ends {formatDateTime(shared.expiresAt)}</span>
         </p>
       </div>
       <p role="status" className="empty:hidden">
@@ -67,9 +75,31 @@ function DownloadCard({ token, file }: { token: string; file: SharedFile }) {
         {downloading.isError && `Not downloaded: ${downloading.error.message}`}
       </p>
       {!downloading.isSuccess && !ended && (
-        <Button disabled={downloading.isPending} onClick={() => downloading.mutate()}>
-          {downloading.isPending ? 'Downloading…' : 'Download'}
-        </Button>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            downloading.mutate();
+          }}
+          className="grid gap-4"
+        >
+          {!shared.file && (
+            <label>
+              Password
+              <input
+                type="password"
+                required
+                maxLength={100}
+                autoComplete="off"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className="mt-1 min-h-12 w-full rounded-xl border border-line bg-page px-4"
+              />
+            </label>
+          )}
+          <Button type="submit" disabled={downloading.isPending}>
+            {downloading.isPending ? 'Downloading…' : 'Download'}
+          </Button>
+        </form>
       )}
       <p className="text-sm text-soft">
         The sender can see when this link is opened and when the file is downloaded.

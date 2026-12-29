@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import type { User } from '../generated/prisma/client.js';
 import { CreateShareLinkDto, ListShareLinksDto } from './share-links.dto.js';
@@ -20,5 +20,16 @@ export class ShareLinksController {
   @Get('links')
   list(@CurrentUser() user: User, @Query() { documentId }: ListShareLinksDto) {
     return this.shareLinks.list(user.id, documentId);
+  }
+
+  @Get('links/:id/events')
+  history(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    return this.shareLinks.history(user.id, id);
+  }
+
+  @Post('links/:id/cancel')
+  @HttpCode(204)
+  cancel(@CurrentUser() user: User, @Param('id', ParseUUIDPipe) id: string) {
+    return this.shareLinks.cancel(user.id, id);
   }
 }

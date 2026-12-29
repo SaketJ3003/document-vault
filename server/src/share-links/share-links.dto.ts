@@ -1,4 +1,4 @@
-import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 
 const HOUR = 1;
 const DAY = 24 * HOUR;
@@ -11,6 +11,11 @@ export class CreateShareLinkDto {
   @Min(1)
   @Max(100)
   maxDownloads!: number;
+
+  @IsOptional()
+  @IsString()
+  @Length(6, 100)
+  password?: string;
 }
 
 export class ListShareLinksDto {
