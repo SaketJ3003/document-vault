@@ -49,8 +49,7 @@ Text 17px.
 
 ## Tide line
 
-It drains by time or by downloads, whichever is closer to the end. It turns coral when a quarter or less is left, or
-when less than an hour is left. The time left is written in plain words, such as "1 hour left".
+It drains by time or by downloads, whichever is closer to the end. It turns coral when a quarter or less is left. The time left is written in plain words, such as "1 hour left".
 
 ## Motion
 

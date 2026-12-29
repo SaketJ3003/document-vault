@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Category, LinkStatus, ShareLink } from '../lib/api';
 import { formatDateTime, plural, timeLeft } from '../lib/format';
 import { Button } from './Button';
@@ -14,14 +14,22 @@ const ENDED_TEXT: Record<Exclude<LinkStatus, 'ACTIVE'>, string> = {
   USED_UP: 'No downloads left',
 };
 
+type Props = {
+  link: ShareLink;
+  category?: Category;
+  /** Which paper it is. Left out on the page of that paper. */
+  paper?: ReactNode;
+};
+
 /** One share link: what is left of it, and who used it. */
-export function LinkCard({ link, category }: { link: ShareLink; category: Category }) {
+export function LinkCard({ link, category, paper }: Props) {
   const [showHistory, setShowHistory] = useState(false);
   const downloadsLeft = link.maxDownloads - link.downloadsUsed;
 
   return (
     <li>
       <Card className="pb-3 sm:pb-3">
+        {paper && <div className="mb-5">{paper}</div>}
         {link.status === 'ACTIVE' ? (
           <>
             <p className="flex flex-wrap items-baseline justify-between gap-x-4">

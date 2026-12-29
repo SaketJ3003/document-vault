@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getLinkHistory } from '../lib/api';
 import { EVENT_TEXT, formatDateTime } from '../lib/format';
+import { Skeleton } from './ui/surfaces';
 
 export function LinkHistory({ linkId }: { linkId: string }) {
   const history = useQuery({
@@ -9,7 +10,14 @@ export function LinkHistory({ linkId }: { linkId: string }) {
   });
 
   if (history.isPending) {
-    return <p role="status">Loading history…</p>;
+    return (
+      <>
+        <p role="status" className="sr-only">
+          Loading history…
+        </p>
+        <Skeleton className="h-13 rounded-2xl" />
+      </>
+    );
   }
   if (history.isError) {
     return <p role="alert">The history could not be loaded. Hide it and try again.</p>;

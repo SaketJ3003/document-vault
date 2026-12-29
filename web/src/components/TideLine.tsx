@@ -2,8 +2,6 @@ import { useState } from 'react';
 import type { Category } from '../lib/api';
 import { Boat } from './art/Boat';
 
-const HOUR = 60 * 60 * 1000;
-
 type Props = {
   createdAt: string;
   expiresAt: string;
@@ -23,7 +21,7 @@ export function TideLine({ createdAt, expiresAt, downloadsLeft, maxDownloads, ca
   const end = new Date(expiresAt).getTime();
   const timeLeft = (end - now) / (end - start);
   const left = Math.max(0, Math.min(1, timeLeft, downloadsLeft / maxDownloads));
-  const almostOver = left <= 0.25 || end - now < HOUR;
+  const almostOver = left <= 0.25;
 
   // The words next to the line say the same thing, so screen readers can skip it.
   return (

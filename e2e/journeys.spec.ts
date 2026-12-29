@@ -35,7 +35,8 @@ test('a link with one download gives the file once, then refuses', async ({ brow
 
   // The sender sees what happened.
   await page.goto('/home');
-  await expect(page.getByText('File downloaded: Health insurance policy')).toBeVisible();
+  const downloads = page.getByRole('listitem').filter({ hasText: 'File downloaded' });
+  await expect(downloads.filter({ hasText: 'Health insurance policy' })).toBeVisible();
 });
 
 for (const start of ['/', '/login']) {

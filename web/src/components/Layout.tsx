@@ -111,8 +111,9 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
   return (
     <header className="relative bg-deep text-white">
       <TopBar />
-      <div className="relative z-10 mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-6 px-5 pt-8 pb-28 sm:px-8">
-        <h1 className="max-w-[16em] text-4xl leading-[1.1] font-light tracking-tight text-balance break-words sm:text-5xl">
+      <div className="relative z-10 mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-6 px-5 pt-5 pb-24 sm:px-8 sm:pt-8 sm:pb-28">
+        {/* There is always room for two lines, so nothing jumps when the title changes. */}
+        <h1 className="flex min-h-[2.2em] max-w-[13em] items-end text-4xl leading-[1.1] font-light tracking-tight text-balance break-words sm:text-5xl">
           {title}
         </h1>
         {children}

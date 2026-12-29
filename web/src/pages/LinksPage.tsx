@@ -1,9 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { Button } from '../components/Button';
-import { PageHeader } from '../components/Layout';
-import { LinkRow } from '../components/LinkRow';
+import { Boat } from '../components/art/Boat';
+import { Button, buttonClass } from '../components/Button';
+import { ShortHeader } from '../components/Layout';
+import { LinkCard } from '../components/LinkCard';
+import { PaperName } from '../components/PaperName';
+import { Notice, Skeleton } from '../components/ui/surfaces';
 import { listLinks, type ShareLink } from '../lib/api';
+import { useCategory } from '../lib/useCategory';
+
+const grid = 'grid items-start gap-5 lg:grid-cols-2';
 
 export function LinksPage() {
   const links = useQuery({ queryKey: ['links'], queryFn: () => listLinks() });
@@ -12,31 +18,43 @@ export function LinksPage() {
 
   return (
     <>
-      <PageHeader title="Shared links" />
-      <main className="mx-auto grid max-w-6xl gap-14 px-5 py-10 sm:px-8">
-        {links.isPending && <p role="status">Loading your links…</p>}
-        {links.isError && (
-          <div role="alert" className="grid justify-items-start gap-4">
-            <p>Your links could not be loaded. Check your connection, then try again.</p>
-            <Button look="quiet" onClick={() => links.refetch()}>
-              Try again
-            </Button>
-          </div>
-        )}
-        {links.data?.length === 0 && (
-          <div className="rounded-3xl bg-wash px-6 py-16 text-center">
-            <h2 className="text-2xl font-light">You have not shared anything</h2>
-            <p className="mt-2 text-soft">
-              Open a document in your{' '}
-              <Link to="/vault" className="underline underline-offset-4">
-                vault
-              </Link>{' '}
-              and choose Create link.
-            </p>
-          </div>
-        )}
-        {active.length > 0 && <LinkGroup title="Active" links={active} />}
-        {ended.length > 0 && <LinkGroup title="Ended" links={ended} />}
+      <ShortHeader />
+      <main className="mx-auto max-w-6xl px-5 pt-7 pb-16 sm:px-8 sm:pt-10 sm:pb-24">
+        <h1 className="flex min-h-13 items-center text-[2.6rem] leading-none font-light tracking-tight sm:text-5xl">
+          Shared links
+        </h1>
+        <div className="mt-7 grid gap-12">
+          {links.isPending && (
+            <>
+              <p role="status" className="sr-only">
+                Loading your links…
+              </p>
+              <div>
+                <Skeleton className="mb-4 h-8 w-40 rounded-full" />
+                <div className={grid}>
+                  <Skeleton className="h-64 rounded-card" />
+                  <Skeleton className="h-64 rounded-card" />
+                </div>
+              </div>
+            </>
+          )}
+          {links.isError && (
+            <Notice
+              kind="error"
+              title="Your links did not load"
+              action={
+                <Button look="quiet" onClick={() => links.refetch()}>
+                  Try again
+                </Button>
+              }
+            >
+              Check your connection, then try again.
+            </Notice>
+          )}
+          {links.data?.length === 0 && <NothingShared />}
+          {active.length > 0 && <LinkGroup title="Sailing now" links={active} />}
+          {ended.length > 0 && <LinkGroup title="Ended" links={ended} />}
+        </div>
       </main>
     </>
   );
@@ -45,20 +63,34 @@ export function LinksPage() {
 function LinkGroup({ title, links }: { title: string; links: ShareLink[] }) {
   return (
     <section>
-      <h2 className="text-xl font-medium">{title}</h2>
-      <ul>
+      <h2 className="mb-4 text-[1.625rem] font-semibold tracking-tight">{title}</h2>
+      <ul className={grid}>
         {links.map((link) => (
-          <LinkRow
-            key={link.id}
-            link={link}
-            title={
-              <Link to={`/documents/${link.document.id}`} className="underline-offset-4 hover:underline">
-                {link.document.name}
-              </Link>
-            }
-          />
+          <PaperLink key={link.id} link={link} />
         ))}
       </ul>
     </section>
+  );
+}
+
+function PaperLink({ link }: { link: ShareLink }) {
+  const category = useCategory(link.document.id);
+  return <LinkCard link={link} category={category} paper={<PaperName document={link.document} category={category} />} />;
+}
+
+function NothingShared() {
+  return (
+    <div className="grid justify-items-center rounded-card bg-wash px-6 py-14 text-center">
+      <div data-category="RENT" className="w-32">
+        <Boat folded="category" className="w-full" />
+      </div>
+      <h2 className="mt-7 text-3xl font-light tracking-tight">You have not shared anything</h2>
+      <p className="mt-3 max-w-[44ch] text-soft">
+        Open a paper and press “Share”. It sails out as a link that closes by itself, and you can follow it here.
+      </p>
+      <Link to="/vault" className={`mt-6 ${buttonClass()}`}>
+        Open your vault
+      </Link>
+    </div>
   );
 }
