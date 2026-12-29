@@ -107,6 +107,10 @@ export async function deleteDocument(id: string): Promise<void> {
 
 export const fileUrl = (id: string) => `/api/documents/${id}/file`;
 
+export async function getFile(id: string): Promise<Blob> {
+  return (await request(`/documents/${id}/file`)).blob();
+}
+
 export type LinkStatus = 'ACTIVE' | 'CANCELLED' | 'EXPIRED' | 'USED_UP';
 
 export type ShareLink = {

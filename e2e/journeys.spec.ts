@@ -9,7 +9,7 @@ test('a link with one download gives the file once, then refuses', async ({ brow
 
   await page.getByRole('link', { name: 'Open vault' }).click();
   await page.getByRole('link', { name: /Health insurance policy/ }).click();
-  await page.getByRole('button', { name: 'Create link' }).click();
+  await page.getByRole('button', { name: 'Share' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Downloads allowed')).toHaveValue('1');
   await dialog.getByRole('button', { name: 'Create link' }).click();

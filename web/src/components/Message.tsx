@@ -1,3 +1,4 @@
+import { Trunk } from './art/Trunk';
 import { Button } from './Button';
 
 type Props = {
@@ -9,12 +10,17 @@ type Props = {
 /** A full-page message for loading, errors and missing pages. */
 export function Message({ title, text, action }: Props) {
   return (
-    <main className="grid min-h-dvh place-content-center justify-items-center gap-4 px-5 text-center">
-      <h1 role="status" className="text-3xl font-light tracking-tight">
+    <main className="grid min-h-[80dvh] place-content-center justify-items-center px-5 py-12 text-center">
+      <Trunk className="w-52" />
+      <h1 role="status" className="mt-7 text-4xl font-light tracking-tight text-balance">
         {title}
       </h1>
-      {text && <p className="text-soft">{text}</p>}
-      {action && <Button onClick={action.onClick}>{action.label}</Button>}
+      {text && <p className="mt-3 max-w-[40ch] text-soft">{text}</p>}
+      {action && (
+        <Button className="mt-7" onClick={action.onClick}>
+          {action.label}
+        </Button>
+      )}
     </main>
   );
 }
