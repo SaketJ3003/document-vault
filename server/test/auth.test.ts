@@ -1,7 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
-import request from 'supertest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { APP_URL, asha, startTestApp } from './test-app.js';
+import { APP_URL, asha, newBrowser, signIn, startTestApp } from './test-app.js';
 
 describe('signing in and out', () => {
   let app: INestApplication;
@@ -20,27 +19,18 @@ describe('signing in and out', () => {
     await app.close();
   });
 
-  /** A supertest agent keeps cookies between requests, like a browser. */
-  const newBrowser = () => request.agent(app.getHttpServer());
-
-  async function signIn(browser: ReturnType<typeof newBrowser>) {
-    const start = await browser.get('/api/auth/google');
-    const state = new URL(start.headers.location).searchParams.get('state');
-    return browser.get('/api/auth/google/callback').query({ code: 'any-code', state });
-  }
-
   it('refuses a visitor without a session', async () => {
-    const response = await newBrowser().get('/api/me');
+    const response = await newBrowser(app).get('/api/me');
     expect(response.status).toBe(401);
   });
 
   it('refuses a made-up session cookie', async () => {
-    const response = await newBrowser().get('/api/me').set('Cookie', 'session=made-up');
+    const response = await newBrowser(app).get('/api/me').set('Cookie', 'session=made-up');
     expect(response.status).toBe(401);
   });
 
   it('signs in with Google and shows the profile', async () => {
-    const browser = newBrowser();
+    const browser = newBrowser(app);
     const login = await signIn(browser);
     expect(login.headers.location).toBe(APP_URL);
 
@@ -50,7 +40,7 @@ describe('signing in and out', () => {
   });
 
   it('keeps the session cookie away from page scripts and stores only its hash', async () => {
-    const login = await signIn(newBrowser());
+    const login = await signIn(newBrowser(app));
     const cookies = login.headers['set-cookie'] as unknown as string[];
     const cookie = cookies.find((value) => value.startsWith('session='))!;
     expect(cookie).toContain('HttpOnly');
@@ -62,13 +52,13 @@ describe('signing in and out', () => {
   });
 
   it('uses the same user when somebody signs in twice', async () => {
-    await signIn(newBrowser());
-    await signIn(newBrowser());
+    await signIn(newBrowser(app));
+    await signIn(newBrowser(app));
     expect(await prisma.user.count()).toBe(1);
   });
 
   it('refuses a login that did not start in this browser', async () => {
-    const browser = newBrowser();
+    const browser = newBrowser(app);
     await browser.get('/api/auth/google');
     const login = await browser
       .get('/api/auth/google/callback')
@@ -79,7 +69,7 @@ describe('signing in and out', () => {
   });
 
   it('refuses an expired session', async () => {
-    const browser = newBrowser();
+    const browser = newBrowser(app);
     await signIn(browser);
     await prisma.session.updateMany({ data: { expiresAt: new Date(Date.now() - 1000) } });
 
@@ -87,7 +77,7 @@ describe('signing in and out', () => {
   });
 
   it('deletes the session when signing out, so a copied cookie stops working', async () => {
-    const browser = newBrowser();
+    const browser = newBrowser(app);
     const login = await signIn(browser);
     const copiedCookie = (login.headers['set-cookie'] as unknown as string[])
       .find((value) => value.startsWith('session='))!
@@ -96,11 +86,11 @@ describe('signing in and out', () => {
     const logout = await browser.post('/api/auth/logout').set('Origin', APP_URL);
     expect(logout.status).toBe(204);
     expect(await prisma.session.count()).toBe(0);
-    expect((await newBrowser().get('/api/me').set('Cookie', copiedCookie)).status).toBe(401);
+    expect((await newBrowser(app).get('/api/me').set('Cookie', copiedCookie)).status).toBe(401);
   });
 
   it('blocks a change requested by another website', async () => {
-    const browser = newBrowser();
+    const browser = newBrowser(app);
     await signIn(browser);
 
     const logout = await browser.post('/api/auth/logout').set('Origin', 'https://evil.example');

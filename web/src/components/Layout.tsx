@@ -6,6 +6,7 @@ import { Waves } from './Waves';
 
 const LINKS = [
   { to: '/', label: 'Home' },
+  { to: '/vault', label: 'Vault' },
   { to: '/settings', label: 'Settings' },
 ];
 
@@ -52,7 +53,7 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
         </nav>
       </div>
       <div className="relative z-10 mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-6 px-5 pt-8 pb-28 sm:px-8">
-        <h1 className="max-w-[16em] text-4xl leading-[1.1] font-light tracking-tight text-balance sm:text-5xl">
+        <h1 className="max-w-[16em] text-4xl leading-[1.1] font-light tracking-tight text-balance break-words sm:text-5xl">
           {title}
         </h1>
         {children}
