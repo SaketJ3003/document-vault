@@ -44,6 +44,10 @@ for (const start of ['/', '/login']) {
       await page.goto(start);
       await page.getByRole('link', { name: title }).click();
       await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+
+      // Going back must show the first page again, not an empty screen.
+      await page.goBack();
+      await expect(page.getByRole('link', { name: title })).toBeVisible();
     }
   });
 }

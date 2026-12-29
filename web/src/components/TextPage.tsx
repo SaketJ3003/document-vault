@@ -8,7 +8,10 @@ type Props = { title: string; updated: string; children: ReactNode };
 /** A public page with a lot of text, such as the privacy policy. */
 export function TextPage({ title, updated, children }: Props) {
   // Coming from a link at the bottom of another page, start reading at the top.
-  useEffect(() => window.scrollTo(0, 0), [title]);
+  // The braces matter: newer browsers return a promise from scrollTo, and React would treat it as a clean-up function.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [title]);
 
   return (
     <>
