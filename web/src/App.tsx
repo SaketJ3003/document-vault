@@ -6,6 +6,7 @@ import { HomePage } from './pages/HomePage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { LinksPage } from './pages/LinksPage';
+import { PartsPage } from './pages/PartsPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SharePage } from './pages/SharePage';
@@ -27,6 +28,8 @@ export function App() {
         <Route path="/links" element={<LinksPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
+      {/* Every shared part on one page, only while developing. */}
+      {import.meta.env.DEV && <Route path="/parts" element={<PartsPage />} />}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
