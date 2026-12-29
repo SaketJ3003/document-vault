@@ -73,20 +73,29 @@ export function Switch({ label, hint, checked, onChange }: SwitchProps) {
 
 type StepperProps = { label: string; value: number; min: number; max: number; onChange: (value: number) => void };
 
-/** A number with a minus and a plus button. */
+/** A number with a minus and a plus button. It can also be typed. While the field is empty, the value is 0. */
 export function Stepper({ label, value, min, max, onChange }: StepperProps) {
+  const id = useId();
   const button =
     'grid size-13 cursor-pointer place-items-center rounded-full border-2 border-line text-teal transition duration-150 hover:border-teal active:bg-wash disabled:cursor-default disabled:opacity-40 disabled:hover:border-line';
   return (
-    <div role="group" aria-label={label} className="flex items-center justify-between gap-4">
-      <span aria-hidden="true" className="font-semibold">
+    <div className="flex items-center justify-between gap-4">
+      <label htmlFor={id} className="font-semibold">
         {label}
-      </span>
-      <div className="flex items-center gap-2">
+      </label>
+      <div className="flex items-center gap-1.5">
         <button type="button" aria-label="One less" disabled={value <= min} onClick={() => onChange(value - 1)} className={button}>
           <Icon name="minus" className="size-5" />
         </button>
-        <output className="w-12 text-center text-2xl font-semibold tabular-nums">{value}</output>
+        <input
+          id={id}
+          inputMode="numeric"
+          autoComplete="off"
+          value={value || ''}
+          onChange={(event) => onChange(Math.min(max, Number(event.target.value.replace(/\D/g, ''))))}
+          onBlur={() => onChange(Math.max(min, value))}
+          className="h-13 w-16 rounded-full bg-transparent text-center text-2xl font-semibold tabular-nums hover:bg-wash"
+        />
         <button type="button" aria-label="One more" disabled={value >= max} onClick={() => onChange(value + 1)} className={button}>
           <Icon name="plus" className="size-5" />
         </button>

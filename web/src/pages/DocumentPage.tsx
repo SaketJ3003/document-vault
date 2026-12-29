@@ -7,7 +7,7 @@ import { DocumentLinks } from '../components/DocumentLinks';
 import { DocumentPicture } from '../components/DocumentPicture';
 import { ShortHeader } from '../components/Layout';
 import { Message } from '../components/Message';
-import { NewLinkDialog } from '../components/NewLinkDialog';
+import { SharePanel } from '../components/SharePanel';
 import { CategoryBadge, Icon } from '../components/ui/Icon';
 import { Skeleton } from '../components/ui/surfaces';
 import { ApiError, fileUrl, getDocument, type VaultDocument } from '../lib/api';
@@ -65,7 +65,7 @@ function OpenDocument({ document }: { document: VaultDocument }) {
           <DocumentDetails document={document} />
         </div>
       </div>
-      {sharing && <NewLinkDialog documentId={document.id} onClose={() => setSharing(false)} />}
+      {sharing && <SharePanel document={document} onClose={() => setSharing(false)} />}
     </main>
   );
 }
