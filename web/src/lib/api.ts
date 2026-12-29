@@ -99,11 +99,12 @@ export async function deleteDocument(id: string): Promise<void> {
 
 export const fileUrl = (id: string) => `/api/documents/${id}/file`;
 
-export type LinkStatus = 'ACTIVE' | 'EXPIRED' | 'USED_UP';
+export type LinkStatus = 'ACTIVE' | 'CANCELLED' | 'EXPIRED' | 'USED_UP';
 
 export type ShareLink = {
   id: string;
   status: LinkStatus;
+  hasPassword: boolean;
   expiresAt: string;
   maxDownloads: number;
   downloadsUsed: number;
@@ -115,7 +116,11 @@ export async function listLinks(documentId?: string): Promise<ShareLink[]> {
   return (await request(documentId ? `/links?documentId=${documentId}` : '/links')).json();
 }
 
-export type NewLinkOptions = { expiresInHours: number; maxDownloads: number };
+export type NewLinkOptions = {
+  expiresInHours: number;
+  maxDownloads: number;
+  password?: string;
+};
 
 /** The answer is the only time the full address is available. */
 export async function createLink(
@@ -125,11 +130,25 @@ export async function createLink(
   return (await sendJson(`/documents/${documentId}/links`, 'POST', options)).json();
 }
 
+export async function cancelLink(id: string): Promise<void> {
+  await request(`/links/${id}/cancel`, { method: 'POST' });
+}
+
+export type AccessEvent = {
+  id: string;
+  type: 'OPENED' | 'DOWNLOADED' | 'WRONG_PASSWORD';
+  device: string;
+  createdAt: string;
+};
+
+export async function getLinkHistory(id: string): Promise<AccessEvent[]> {
+  return (await request(`/links/${id}/events`)).json();
+}
+
 export type SharedFile = {
   sharedBy: string;
-  fileName: string;
-  mimeType: string;
-  sizeBytes: number;
+  /** null when the link has a password: the file stays secret until it is right. */
+  file: { name: string; mimeType: string; sizeBytes: number } | null;
   downloadsLeft: number;
   maxDownloads: number;
   createdAt: string;
@@ -140,7 +159,16 @@ export async function openSharedLink(token: string): Promise<SharedFile> {
   return (await request(`/public/links/${encodeURIComponent(token)}/open`, { method: 'POST' })).json();
 }
 
-export async function downloadSharedFile(token: string): Promise<Blob> {
+export async function downloadSharedFile(
+  token: string,
+  password?: string,
+): Promise<{ content: Blob; fileName: string }> {
   const path = `/public/links/${encodeURIComponent(token)}/download`;
-  return (await request(path, { method: 'POST' })).blob();
+  const response = await sendJson(path, 'POST', { password });
+  // The server sends the name as: attachment; filename*=UTF-8''Rent%202026.pdf
+  const encodedName = response.headers.get('Content-Disposition')?.split("''")[1];
+  return {
+    content: await response.blob(),
+    fileName: encodedName ? decodeURIComponent(encodedName) : 'document',
+  };
 }

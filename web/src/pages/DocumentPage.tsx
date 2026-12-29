@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Button } from '../components/Button';
+import { ConfirmButton } from '../components/ConfirmButton';
 import { PageHeader } from '../components/Layout';
 import { Message } from '../components/Message';
 import { ShareSection } from '../components/ShareSection';
@@ -158,46 +159,25 @@ function Details({ document }: { document: VaultDocument }) {
 }
 
 function DeleteDocument({ document }: { document: VaultDocument }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const deleting = useMutation({
-    mutationFn: () => deleteDocument(document.id),
-    onSuccess: async () => {
-      await navigate('/vault');
-      queryClient.removeQueries({ queryKey: ['document', document.id] });
-      await queryClient.invalidateQueries();
-    },
-  });
 
   return (
     <section className="border-t border-line pt-8">
-      <Button look="quiet" onClick={() => dialog.current?.showModal()}>
-        Delete document
-      </Button>
-      <dialog
-        ref={dialog}
-        aria-labelledby="delete-title"
-        className="m-auto w-[min(26rem,calc(100%-2.5rem))] rounded-3xl bg-panel p-8 text-ink backdrop:bg-black/50"
-      >
-        <h2 id="delete-title" className="text-2xl font-medium break-words">
-          Delete “{document.name}”?
-        </h2>
-        <p className="mt-3 text-soft">The file is removed for good and its share links stop working. This cannot be undone.</p>
-        {deleting.isError && (
-          <p role="alert" className="mt-3">
-            Not deleted: {deleting.error.message}. Please try again.
-          </p>
-        )}
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Button disabled={deleting.isPending} onClick={() => deleting.mutate()}>
-            {deleting.isPending ? 'Deleting…' : 'Delete'}
-          </Button>
-          <Button look="quiet" onClick={() => dialog.current?.close()}>
-            Keep it
-          </Button>
-        </div>
-      </dialog>
+      <ConfirmButton
+        label="Delete document"
+        className="min-h-12 cursor-pointer rounded-full border border-line bg-panel px-6 font-semibold hover:bg-wash"
+        question={`Delete “${document.name}”?`}
+        text="The file is removed for good and its share links stop working. This cannot be undone."
+        confirm="Delete"
+        keep="Keep it"
+        action={async () => {
+          await deleteDocument(document.id);
+          await navigate('/vault');
+          queryClient.removeQueries({ queryKey: ['document', document.id] });
+          await queryClient.invalidateQueries();
+        }}
+      />
     </section>
   );
 }

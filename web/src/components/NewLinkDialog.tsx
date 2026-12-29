@@ -16,9 +16,15 @@ export function NewLinkDialog({ documentId, onClose }: { documentId: string; onC
   const dialog = useRef<HTMLDialogElement>(null);
   const [expiresInHours, setExpiresInHours] = useState(24);
   const [maxDownloads, setMaxDownloads] = useState('1');
+  const [password, setPassword] = useState('');
   const queryClient = useQueryClient();
   const creating = useMutation({
-    mutationFn: () => createLink(documentId, { expiresInHours, maxDownloads: Number(maxDownloads) }),
+    mutationFn: () =>
+      createLink(documentId, {
+        expiresInHours,
+        maxDownloads: Number(maxDownloads),
+        password: password || undefined,
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['links'] }),
   });
 
@@ -72,8 +78,22 @@ export function NewLinkDialog({ documentId, onClose }: { documentId: string; onC
               className={field}
             />
           </label>
+          <label>
+            Password (optional)
+            <input
+              type="text"
+              autoComplete="off"
+              minLength={6}
+              maxLength={100}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              className={field}
+            />
+          </label>
           <p className="text-soft">
-            Anyone who has the link can download the file until it runs out.
+            {password
+              ? 'Note the password now, because it is not shown again. Send it separately from the link.'
+              : 'Without a password, anyone who has the link can download the file until it runs out.'}
           </p>
           {creating.isError && <p role="alert">Link not created: {creating.error.message}</p>}
           <div className="flex flex-wrap gap-3">
