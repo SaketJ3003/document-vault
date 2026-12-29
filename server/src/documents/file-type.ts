@@ -20,6 +20,8 @@ export function detectMimeType(content: Buffer): string | null {
   return type?.mimeType ?? null;
 }
 
-export function endingFor(mimeType: string): string {
-  return FILE_TYPES.find((type) => type.mimeType === mimeType)?.ending ?? '';
+/** "Rent 2026" becomes "Rent 2026.pdf". The ending always matches the real type. */
+export function fullFileName(document: { name: string; mimeType: string }): string {
+  const type = FILE_TYPES.find(({ mimeType }) => mimeType === document.mimeType);
+  return document.name + (type?.ending ?? '');
 }

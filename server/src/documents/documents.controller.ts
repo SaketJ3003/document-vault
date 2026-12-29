@@ -24,7 +24,7 @@ import type { User } from '../generated/prisma/client.js';
 import { ListDocumentsDto, UpdateDocumentDto } from './documents.dto.js';
 import { DocumentsService } from './documents.service.js';
 import { contentDisposition } from './file-name.js';
-import { endingFor } from './file-type.js';
+import { fullFileName } from './file-type.js';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
@@ -84,7 +84,7 @@ export class DocumentsController {
       length: document.sizeBytes,
       disposition: contentDisposition(
         download === '1' ? 'attachment' : 'inline',
-        document.name + endingFor(document.mimeType),
+        fullFileName(document),
       ),
     });
   }

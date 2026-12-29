@@ -4,17 +4,21 @@ import { Message } from './components/Message';
 import { DocumentPage } from './pages/DocumentPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
+import { LinksPage } from './pages/LinksPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { SharePage } from './pages/SharePage';
 import { VaultPage } from './pages/VaultPage';
 
 export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/s/:token" element={<SharePage />} />
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/vault" element={<VaultPage />} />
         <Route path="/documents/:id" element={<DocumentPage />} />
+        <Route path="/links" element={<LinksPage />} />
         <Route path="/settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />

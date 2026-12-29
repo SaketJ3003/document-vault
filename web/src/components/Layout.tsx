@@ -7,6 +7,7 @@ import { Waves } from './Waves';
 const LINKS = [
   { to: '/', label: 'Home' },
   { to: '/vault', label: 'Vault' },
+  { to: '/links', label: 'Shared links' },
   { to: '/settings', label: 'Settings' },
 ];
 
@@ -40,7 +41,7 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
         <Link to="/" className="mr-auto py-2 text-lg font-semibold">
           Document Vault
         </Link>
-        <nav aria-label="Main" className="-mr-3 flex">
+        <nav aria-label="Main" className="-mx-3 flex">
           {LINKS.map((link) => (
             <NavLink
               key={link.to}

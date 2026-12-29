@@ -21,3 +21,18 @@ export function describeFile(file: { mimeType: string; sizeBytes: number }): str
 export function formatDate(date: string): string {
   return new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
+/** "29 Dec, 9:00 pm" */
+export function formatDateTime(date: string): string {
+  return new Date(date).toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+/** plural(1, 'download') is "1 download"; plural(3, 'download') is "3 downloads". */
+export function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
