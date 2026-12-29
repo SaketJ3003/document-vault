@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { DocumentFiles } from '../storage/document-files.js';
 import { Storage } from '../storage/storage.js';
 import type { ListDocumentsDto, UpdateDocumentDto } from './documents.dto.js';
 import { nameFromUpload } from './file-name.js';
@@ -30,6 +31,7 @@ export class DocumentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: Storage,
+    private readonly files: DocumentFiles,
   ) {}
 
   async upload(ownerId: string, originalName: string, content: Buffer) {
@@ -90,6 +92,16 @@ export class DocumentsService {
     return { items, total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
   }
 
+  /** The newest three, for the Home page. */
+  listRecent(ownerId: string) {
+    return this.prisma.document.findMany({
+      where: { ownerId },
+      select: VISIBLE,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 3,
+    });
+  }
+
   async get(ownerId: string, id: string) {
     const document = await this.prisma.document.findFirst({
       where: { id, ownerId },
@@ -109,13 +121,13 @@ export class DocumentsService {
 
   async openFile(ownerId: string, id: string) {
     const document = await this.findOwned(ownerId, id);
-    return { document, stream: await this.storage.open(document.storageKey) };
+    return { document, stream: await this.files.open(document) };
   }
 
   /** Removes the file first. If storage fails, the document stays visible and can be deleted again. */
   async delete(ownerId: string, id: string): Promise<void> {
     const document = await this.findOwned(ownerId, id);
-    await this.storage.delete(document.storageKey);
+    await this.files.delete(document);
 
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.document.deleteMany({ where: { id, ownerId } });

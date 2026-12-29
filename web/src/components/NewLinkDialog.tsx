@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { createLink } from '../lib/api';
+import { useMe } from '../lib/useMe';
 import { Button } from './Button';
 
 const EXPIRY_OPTIONS = [
@@ -18,6 +19,7 @@ export function NewLinkDialog({ documentId, onClose }: { documentId: string; onC
   const [maxDownloads, setMaxDownloads] = useState('1');
   const [password, setPassword] = useState('');
   const queryClient = useQueryClient();
+  const { data: me } = useMe();
   const creating = useMutation({
     mutationFn: () =>
       createLink(documentId, {
@@ -95,6 +97,7 @@ export function NewLinkDialog({ documentId, onClose }: { documentId: string; onC
               ? 'Note the password now, because it is not shown again. Send it separately from the link.'
               : 'Without a password, anyone who has the link can download the file until it runs out.'}
           </p>
+          {me?.isDemo && <p className="text-soft">Demo links end together with your demo.</p>}
           {creating.isError && <p role="alert">Link not created: {creating.error.message}</p>}
           <div className="flex flex-wrap gap-3">
             <Button type="submit" disabled={creating.isPending}>

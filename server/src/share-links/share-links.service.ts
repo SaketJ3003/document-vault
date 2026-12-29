@@ -30,10 +30,16 @@ export class ShareLinksService {
   async create(ownerId: string, documentId: string, options: CreateShareLinkDto) {
     const document = await this.prisma.document.findFirst({
       where: { id: documentId, ownerId },
-      select: { id: true },
+      select: { owner: { select: { demoExpiresAt: true } } },
     });
     if (!document) {
       throw new NotFoundException('Document not found');
+    }
+
+    let expiresAt = new Date(Date.now() + options.expiresInHours * 60 * 60 * 1000);
+    const { demoExpiresAt } = document.owner;
+    if (demoExpiresAt && demoExpiresAt < expiresAt) {
+      expiresAt = demoExpiresAt; // a demo link ends together with its demo
     }
 
     const token = createToken();
@@ -41,7 +47,7 @@ export class ShareLinksService {
       data: {
         documentId,
         tokenHash: hashToken(token),
-        expiresAt: new Date(Date.now() + options.expiresInHours * 60 * 60 * 1000),
+        expiresAt,
         maxDownloads: options.maxDownloads,
         passwordHash: options.password ? await hashPassword(options.password) : null,
       },
@@ -58,6 +64,37 @@ export class ShareLinksService {
       orderBy: { createdAt: 'desc' },
     });
     return links.map(forOwner);
+  }
+
+  /** Links that still work, the one that ends first at the top. */
+  async listActive(ownerId: string) {
+    const links = await this.prisma.shareLink.findMany({
+      where: {
+        document: { ownerId },
+        cancelledAt: null,
+        expiresAt: { gt: new Date() },
+        downloadsUsed: { lt: this.prisma.shareLink.fields.maxDownloads },
+      },
+      select: COLUMNS,
+      orderBy: { expiresAt: 'asc' },
+    });
+    return links.map(forOwner);
+  }
+
+  /** The latest events on any of the owner's links. */
+  recentActivity(ownerId: string) {
+    return this.prisma.accessEvent.findMany({
+      where: { shareLink: { document: { ownerId } } },
+      select: {
+        id: true,
+        type: true,
+        device: true,
+        createdAt: true,
+        shareLink: { select: { document: { select: { id: true, name: true } } } },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 5,
+    });
   }
 
   /** The newest events first. */

@@ -5,7 +5,7 @@ import { Message } from './Message';
 import { Waves } from './Waves';
 
 const LINKS = [
-  { to: '/', label: 'Home' },
+  { to: '/home', label: 'Home' },
   { to: '/vault', label: 'Vault' },
   { to: '/links', label: 'Shared links' },
   { to: '/settings', label: 'Settings' },
@@ -30,7 +30,23 @@ export function Layout() {
   if (!me.data) {
     return <Navigate to="/login" replace />;
   }
-  return <Outlet />;
+  return (
+    <>
+      {me.data.isDemo && <DemoNotice />}
+      <Outlet />
+    </>
+  );
+}
+
+function DemoNotice() {
+  return (
+    <p className="bg-wash px-5 py-2 text-center text-sm">
+      You are in the demo. The documents are made up, and your copy is deleted after 2 hours.{' '}
+      <Link to="/login" className="font-semibold underline underline-offset-4">
+        Sign in to store your own
+      </Link>
+    </p>
+  );
 }
 
 /** The deep teal top of a page, with the navigation and the page title. */
@@ -38,7 +54,7 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
   return (
     <header className="relative bg-deep text-white">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 px-5 py-3 sm:px-8">
-        <Link to="/" className="mr-auto py-2 text-lg font-semibold">
+        <Link to="/home" className="mr-auto py-2 text-lg font-semibold">
           Document Vault
         </Link>
         <nav aria-label="Main" className="-mx-3 flex">

@@ -10,9 +10,10 @@ export class SessionsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Returns the token for the cookie. Only its hash is saved. */
-  async create(userId: string): Promise<string> {
+  async create({ id: userId, demoExpiresAt }: User): Promise<string> {
     const token = createToken();
-    const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+    const expiresAt =
+      demoExpiresAt ?? new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
 
     // Tidy up this user's old sessions here, so no scheduled job is needed.
     await this.prisma.session.deleteMany({ where: { userId, expiresAt: { lte: new Date() } } });
