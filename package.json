@@ -16,10 +16,14 @@
     "dev": "concurrently --kill-others --names server,web \"npm run dev -w server\" \"npm run dev -w web\"",
     "build": "npm run build -w web && npm run build -w server",
     "start": "npm run start -w server",
+    "docker:start": "docker compose --profile app up -d --build --wait",
+    "docker:stop": "docker compose --profile app stop app",
     "test": "npm run test -w server",
+    "test:e2e": "playwright test",
     "lint": "eslint ."
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "concurrently": "10.1.0",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
