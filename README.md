@@ -90,7 +90,7 @@ Then open http://localhost:5173.
 
 ## Known limits
 
-- Files are private, but they are **not** end-to-end encrypted: the server is able to read them.
+- Other users cannot open your files unless you share a link, but the server is able to read them.
 - A link cannot take back a file that somebody has already downloaded.
 - The file type is checked from the file's contents. That is not a virus scan.
 - A download that breaks off halfway still counts, because the server cannot know what arrived.

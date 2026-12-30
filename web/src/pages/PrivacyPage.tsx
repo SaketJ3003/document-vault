@@ -48,9 +48,9 @@ export function PrivacyPage() {
 
       <TextSection title="Who can read your files">
         <p>
-          Other users cannot open your files unless you share a link. The files are not end-to-end
-          encrypted. This means that our server, and the person who runs it, are technically able to read
-          them. Please do not upload anything for which that is not acceptable.
+          Other users cannot open your files unless you share a link. Our server, and the person who runs
+          it, are technically able to read them. Please do not upload anything for which that is not
+          acceptable.
         </p>
       </TextSection>
 

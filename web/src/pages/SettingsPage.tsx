@@ -46,7 +46,7 @@ export function SettingsPage() {
             label="Delete my account"
             look="danger"
             question="Delete your account and all documents?"
-            text="Every file is removed for good and every share link stops working. This cannot be undone."
+            text="Every file is deleted and every share link stops working. This cannot be undone."
             confirm="Delete everything"
             working="Deleting…"
             keep="Keep my account"

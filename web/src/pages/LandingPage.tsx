@@ -6,7 +6,7 @@ import { Welcome } from '../components/Welcome';
 import { useMe } from '../lib/useMe';
 
 const STEPS = [
-  { live: false, status: 'Only you', title: 'Put a paper in', text: 'A marksheet, a bill or a rent agreement. Nobody else can open it.' },
+  { live: false, status: 'Only you', title: 'Put a paper in', text: 'A marksheet, a bill or a rent agreement. Other users cannot open it.' },
   { live: true, status: '1 day left', title: 'Share it for a while', text: 'Choose how long the link works and how often the paper can be downloaded.' },
   { live: false, status: 'Only you', title: 'The link closes', text: 'When the time or the downloads run out, the paper is private again. You can also cancel sooner.' },
 ];
