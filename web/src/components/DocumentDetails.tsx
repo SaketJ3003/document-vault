@@ -116,7 +116,7 @@ function DeleteDocument({ document }: { document: VaultDocument }) {
       look="dangerText"
       className="-mr-1.5"
       question={`Delete “${document.name}”?`}
-      text="The file is removed for good and its share links stop working. This cannot be undone."
+      text="The file is deleted and its share links stop working. This cannot be undone."
       confirm="Delete"
       working="Deleting…"
       keep="Keep it"

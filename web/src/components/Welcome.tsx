@@ -14,7 +14,7 @@ export function Welcome({ children }: { children?: ReactNode }) {
           The link closes itself.
         </h1>
         <p className="mt-3 max-w-[30em] text-[17px]">
-          Keep your papers in one safe place, and choose how long each link stays open.
+          Keep your papers in one place, and choose how long each link stays open.
         </p>
         {children}
         {/* A normal link, not fetch: the browser itself must travel to Google. */}
@@ -23,8 +23,7 @@ export function Welcome({ children }: { children?: ReactNode }) {
           Continue with Google
         </a>
         <p className="mt-6 max-w-[34em] text-sm text-muted">
-          Only you can open your files unless you share a link. They are not end-to-end encrypted, which means our server
-          is able to read them.
+          Other users cannot open your files unless you share a link. Our server is able to read them.
         </p>
       </div>
       <div className="w-full max-w-90">
