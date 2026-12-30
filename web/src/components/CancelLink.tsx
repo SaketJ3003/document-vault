@@ -1,20 +1,25 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { cancelLink } from '../lib/api';
+import { cancelLink, type ShareLink } from '../lib/api';
 import { ConfirmButton } from './ConfirmButton';
 
-export function CancelLink({ linkId }: { linkId: string }) {
+type Props = { link: ShareLink; className?: string; onCancelled?: () => void };
+
+export function CancelLink({ link, className, onCancelled }: Props) {
   const queryClient = useQueryClient();
 
   return (
     <ConfirmButton
       label="Cancel link"
-      icon="close"
-      question="Cancel this link?"
+      look="second"
+      className={className}
+      question={`Cancel the link to “${link.document.name}”?`}
       text="It stops working immediately and cannot be turned on again. Files that were already downloaded are not affected."
       confirm="Cancel link"
+      working="Cancelling…"
       keep="Keep it"
       action={async () => {
-        await cancelLink(linkId);
+        await cancelLink(link.id);
+        onCancelled?.();
         await queryClient.invalidateQueries({ queryKey: ['links'] });
       }}
     />

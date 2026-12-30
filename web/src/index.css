@@ -1,78 +1,58 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/hanken-grotesk';
-
-/* dark: follows the choice in Settings, or else the device. */
-@custom-variant dark {
-  :root[data-theme='dark'] & {
-    @slot;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) & {
-      @slot;
-    }
-  }
-}
+@import '@fontsource-variable/gabarito';
 
 /* The design rules are in DESIGN.md. light-dark(a, b) uses a in light mode and b in dark mode. */
 @theme {
-  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
-  --color-page: light-dark(#f6faf9, #0b1a1b);
-  --color-panel: light-dark(#ffffff, #132a2b);
-  --color-ink: light-dark(#0f2e2e, #e6f3f1);
-  --color-soft: light-dark(#456160, #a9c4c1);
-  --color-line: light-dark(#d3e3e0, #26444a);
-  --color-wash: light-dark(#e3f1ee, #1a3839);
-  --color-teal: light-dark(#0b5d5b, #6fc2ba); /* links, icons and the tide line */
-  --color-deep: #0b5d5b; /* large areas with white text */
-  --color-water: #6fc2ba;
-  --color-brass: #ffd166; /* the metal on the trunk */
-  --color-coral: #ff6b4a; /* only the main button, and links about to end */
-  --color-coral-ink: #0f2e2e;
-  --radius-card: 28px;
-  --radius-paper: 16px;
+  --font-sans: 'Gabarito Variable', 'Segoe UI', sans-serif;
+  --breakpoint-sm: 45rem; /* 720px: below it is the phone layout */
+
+  --color-page: light-dark(#e8edfb, #0d1330);
+  --color-ink: light-dark(#131d45, #edf1ff);
+  --color-muted: light-dark(#46517f, #aeb9e6);
+  --color-line: light-dark(#a9b8ea, #3a477f);
+  --color-dash: light-dark(#7c8fd0, #5b6bb0);
+  --color-btn: light-dark(#131d45, #edf1ff);
+  --color-btn-ink: light-dark(#ffffff, #131d45);
+  --color-chip: light-dark(#cbd6f7, #222d62);
+  --color-field: light-dark(#ffffff, #151d45);
+  --color-danger: light-dark(#a3220f, #ff9a85);
+  --color-front: light-dark(#b7c6f3, #33427f);
+  --color-back: light-dark(#8fa3e0, #222d62);
+
+  /* The same in both themes. */
+  --color-sheet: #ffffff;
+  --color-sheet-ink: #131d45;
+  --color-sheet-line: #b9c6ee;
+  --color-night: light-dark(#131d45, #222d62); /* the bar at the bottom of phones */
 }
 
-/* The colours of the nearest element with data-category. */
-@theme inline {
-  --color-category: var(--category);
-  --color-category-ink: var(--category-ink);
+/*
+ * A folder changes the colours of everything inside it. An orange folder has an open link, a blue one is private.
+ * Every colour is named in both, because a blue window can open from inside an orange folder.
+ */
+.live {
+  --color-front: #ff8b3d;
+  --color-back: #dd681f;
+  --color-ink: #131d45;
+  --color-muted: #131d45;
+  --color-danger: #131d45; /* red cannot be read on orange, so errors use an icon instead */
+  --color-btn: #131d45;
+  --color-btn-ink: #ffffff;
+  --color-chip: #ffb886;
+  --color-field: #ffffff;
+  color: var(--color-ink);
 }
-
-[data-category='MARKSHEET'] {
-  --paper: #ffe0e6;
-  --paper-ink: #b4234a;
-  --category: light-dark(var(--paper), #43202c);
-  --category-ink: light-dark(var(--paper-ink), #ff9db4);
-}
-[data-category='BILL'] {
-  --paper: #ffedb8;
-  --paper-ink: #8a5a00;
-  --category: light-dark(var(--paper), #3d3014);
-  --category-ink: light-dark(var(--paper-ink), #ffd166);
-}
-[data-category='INSURANCE'] {
-  --paper: #d3f2e1;
-  --paper-ink: #17714a;
-  --category: light-dark(var(--paper), #173a2b);
-  --category-ink: light-dark(var(--paper-ink), #7fddb0);
-}
-[data-category='RENT'] {
-  --paper: #dce8ff;
-  --paper-ink: #2456c7;
-  --category: light-dark(var(--paper), #1d2e54);
-  --category-ink: light-dark(var(--paper-ink), #a3c2ff);
-}
-[data-category='OTHER'] {
-  --paper: #eae1ff;
-  --paper-ink: #6941c0;
-  --category: light-dark(var(--paper), #30264f);
-  --category-ink: light-dark(var(--paper-ink), #c9b3ff);
-}
-
-/* Drawings with this class keep the bright paper colours in dark mode. */
-.scheme-light {
-  --category: var(--paper);
-  --category-ink: var(--paper-ink);
+.shut {
+  --color-front: light-dark(#b7c6f3, #33427f);
+  --color-back: light-dark(#8fa3e0, #222d62);
+  --color-ink: light-dark(#131d45, #edf1ff);
+  --color-muted: light-dark(#131d45, #edf1ff);
+  --color-danger: light-dark(#131d45, #edf1ff);
+  --color-btn: light-dark(#131d45, #edf1ff);
+  --color-btn-ink: light-dark(#ffffff, #131d45);
+  --color-chip: light-dark(#e8edfb, #222d62);
+  --color-field: light-dark(#ffffff, #151d45);
+  color: var(--color-ink);
 }
 
 :root {
@@ -88,33 +68,36 @@
 body {
   background: var(--color-page);
   color: var(--color-ink);
-  font-size: 17px;
+  font-size: 15px;
+  line-height: 1.4;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-teal);
+  outline: 2px solid currentColor;
   outline-offset: 3px;
 }
-.bg-deep :focus-visible {
-  outline-color: white;
-}
 
-/* Loading shapes breathe slowly. */
-@keyframes breathe {
-  50% {
-    opacity: 0.55;
+@utility page-width {
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+  padding-inline: 20px;
+  @variant sm {
+    padding-inline: 32px;
   }
 }
-
-/* A boat on small waves. */
-@keyframes rock {
-  0%,
-  100% {
-    transform: rotate(-3deg);
-  }
-  50% {
-    transform: rotate(3deg) translateY(3px);
-  }
+@utility page-title {
+  font-size: clamp(27px, 3.4vw, 40px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+@utility section-title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
 @media (prefers-reduced-motion: reduce) {

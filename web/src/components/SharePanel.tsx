@@ -1,13 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createLink, type VaultDocument } from '../lib/api';
 import { plural } from '../lib/format';
-import { useMe } from '../lib/useMe';
-import { PaperBoatScene } from './art/PaperBoatScene';
 import { Button } from './Button';
 import { closeDialog, Dialog } from './ui/Dialog';
-import { Choices, Stepper, Switch, TextField } from './ui/fields';
-import { Notice } from './ui/surfaces';
+import { ErrorText } from './ui/ErrorText';
+import { Choices, fieldClass, Stepper, Switch, TextField } from './ui/fields';
 
 const TIMES = [
   { value: 1, label: '1 hour' },
@@ -22,12 +20,9 @@ export function SharePanel({ document, onClose }: { document: VaultDocument; onC
   const [created, setCreated] = useState<{ url: string; hasPassword: boolean }>();
 
   return (
-    <Dialog title={created ? 'Copy your link now' : `Share “${document.name}”`} onClose={onClose}>
+    <Dialog live title={created ? 'Your link is ready' : `Share ${document.name}`} onClose={onClose}>
       {created ? (
-        <>
-          <PaperBoatScene category={document.category} />
-          <FinishedLink {...created} />
-        </>
+        <FinishedLink {...created} />
       ) : (
         <LinkForm documentId={document.id} onCreated={setCreated} />
       )}
@@ -44,7 +39,6 @@ function LinkForm({ documentId, onCreated }: LinkFormProps) {
   const [password, setPassword] = useState('');
   const [tried, setTried] = useState(false);
   const queryClient = useQueryClient();
-  const { data: me } = useMe();
   const creating = useMutation({
     mutationFn: () =>
       createLink(documentId, {
@@ -70,11 +64,11 @@ function LinkForm({ documentId, onCreated }: LinkFormProps) {
           creating.mutate();
         }
       }}
-      className="grid gap-6"
+      className="grid gap-5"
     >
-      <Choices legend="Closes after" look="tiles" options={TIMES} value={hours} onChange={setHours} />
+      <Choices legend="Closes after" equal options={TIMES} value={hours} onChange={setHours} />
       <Stepper label="Downloads allowed" value={downloads} min={1} max={100} onChange={setDownloads} />
-      <div className="grid gap-4">
+      <div className="grid gap-3">
         <Switch
           label="Ask for a password"
           hint={usesPassword ? undefined : 'Without one, anyone who has the link can download.'}
@@ -96,46 +90,44 @@ function LinkForm({ documentId, onCreated }: LinkFormProps) {
           />
         )}
       </div>
-      <div aria-live="polite" className="rounded-[20px] bg-wash px-5 py-4">
-        <p className="font-medium">
-          {downloads > 0
-            ? `Closes after ${time} or ${plural(downloads, 'download')}, whichever comes first.`
-            : 'Allow at least 1 download.'}
-        </p>
-        {me?.isDemo && <p className="mt-1 text-soft">Demo links end together with your demo.</p>}
-      </div>
-      {/* On small phones the choices scroll, but the button and any problem always stay in view. */}
-      <div className="sticky bottom-0 -mx-1 -mb-6 grid gap-4 bg-panel px-1 pt-1 pb-6 sm:static sm:m-0 sm:p-0">
-        {creating.isError && (
-          <Notice kind="error" title="The link was not created">
-            Check your connection, then try again.
-          </Notice>
-        )}
-        <Button type="submit" icon="boat" loading={creating.isPending}>
-          Create link
-        </Button>
-      </div>
+      <p aria-live="polite" className="rounded-[10px] bg-sheet px-3 py-2.5 text-sm font-semibold text-balance text-sheet-ink">
+        {downloads > 0
+          ? `Closes after ${time} or ${plural(downloads, 'download')}, whichever comes first.`
+          : 'Allow at least 1 download.'}
+      </p>
+      {creating.isError && <ErrorText>The link was not created. Check your connection, then try again.</ErrorText>}
+      <Button type="submit" className="sm:min-h-10" loading={creating.isPending && 'Creating link…'}>
+        Create link
+      </Button>
     </form>
   );
 }
 
 function FinishedLink({ url, hasPassword }: { url: string; hasPassword: boolean }) {
   const address = useRef<HTMLInputElement>(null);
-  const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
+  const [copied, setCopied] = useState<'not yet' | 'yes' | 'failed'>('not yet');
+
+  /** Some browsers only allow copying after a click. The button below is there for them. */
+  useEffect(() => {
+    navigator.clipboard?.writeText(url).then(
+      () => setCopied('yes'),
+      () => undefined,
+    );
+  }, [url]);
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
       setCopied('yes');
     } catch {
-      // Some browsers refuse. Selecting the address makes it easy to copy by hand.
+      // Selecting the address makes it easy to copy by hand.
       setCopied('failed');
       address.current?.select();
     }
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-4">
       <p>
         We do not keep the full address, so it is shown only once.
         {hasPassword && ' Send the password separately.'}
@@ -146,18 +138,18 @@ function FinishedLink({ url, hasPassword }: { url: string; hasPassword: boolean 
         aria-label="Share link"
         value={url}
         onFocus={(event) => event.target.select()}
-        className="min-h-13 w-full rounded-full border-2 border-line bg-page px-6 text-ellipsis"
+        className={`${fieldClass} text-ellipsis`}
       />
-      <div className="flex gap-3">
-        <Button autoFocus icon={copied === 'yes' ? 'check' : 'copy'} className="flex-1" onClick={copy}>
-          {copied === 'yes' ? 'Copied' : 'Copy link'}
+      <div className="flex gap-2">
+        <Button autoFocus className="flex-1" onClick={copy}>
+          {copied === 'yes' ? 'Copy again' : 'Copy link'}
         </Button>
-        <Button look="quiet" onClick={closeDialog}>
+        <Button look="second" onClick={closeDialog}>
           Done
         </Button>
       </div>
-      <p role="status" className={copied === 'failed' ? 'font-medium' : 'sr-only'}>
-        {copied === 'yes' && 'Link copied'}
+      <p role="status" className="min-h-[1.4em] font-semibold">
+        {copied === 'yes' && 'Link copied. You can paste it now.'}
         {copied === 'failed' && 'Your browser did not allow copying. The address is selected, so copy it by hand.'}
       </p>
     </div>

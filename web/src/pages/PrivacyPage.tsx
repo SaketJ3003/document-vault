@@ -2,7 +2,7 @@ import { TextPage, TextSection } from '../components/TextPage';
 
 export function PrivacyPage() {
   return (
-    <TextPage title="Privacy policy" updated="29 December 2026">
+    <TextPage title="Privacy policy" updated="30 December 2026">
       <TextSection title="In short">
         <p>
           Sandook is a personal portfolio project. It keeps only what it needs to work. There are no
@@ -66,7 +66,7 @@ export function PrivacyPage() {
       <TextSection title="Cookies">
         <p>
           We use one cookie that keeps you signed in for up to 30 days, and a short one while you sign in
-          with Google. Your browser also remembers your theme and whether you like your vault as a gallery
+          with Google. Your browser also remembers your theme and whether you like your vault as folders
           or a list. Nothing is used for tracking.
         </p>
       </TextSection>
@@ -77,9 +77,6 @@ export function PrivacyPage() {
           <li>
             “Delete my account” in Settings removes your files, links, history and profile. The database
             company may keep a recovery copy of database records for a short time.
-          </li>
-          <li>
-            A demo stops working after 2 hours. Its data is removed when the next visitor starts a demo.
           </li>
           <li>We cannot remove copies that other people have already downloaded.</li>
         </ul>

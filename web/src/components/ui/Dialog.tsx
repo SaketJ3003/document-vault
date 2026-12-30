@@ -1,23 +1,28 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { Folder } from '../Folder';
 import { Icon } from './Icon';
 
 type Props = {
   title: string;
+  /** Orange, only for sharing. */
+  live?: boolean;
+  /** Set while something is being sent, so the window stays until it is done. */
+  busy?: boolean;
   /** Called after it has closed, in whatever way. The parent then stops showing it. */
   onClose: () => void;
   children: ReactNode;
 };
 
 /**
- * For any button inside a panel: closes the panel it is in. The browser then gives the keyboard focus back to the
+ * For any button inside a window: closes the window it is in. The browser then gives the keyboard focus back to the
  * button that opened it.
  */
 export function closeDialog(event: { currentTarget: Element }) {
   event.currentTarget.closest('dialog')?.close();
 }
 
-/** A panel in the middle of the screen. On phones it comes up from the bottom. */
-export function Dialog({ title, onClose, children }: Props) {
+/** A window that looks like a folder. The browser keeps the keyboard inside it and closes it with Escape. */
+export function Dialog({ title, live = false, busy = false, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -29,31 +34,34 @@ export function Dialog({ title, onClose, children }: Props) {
     <dialog
       ref={dialog}
       onClose={onClose}
+      onCancel={(event) => {
+        // Choosing no file also sends a "cancel" event, which must not count here.
+        if (busy && event.target === event.currentTarget) event.preventDefault();
+      }}
       onClick={(event) => {
-        // Only a click beside the panel lands on the dialog itself.
-        if (event.target === event.currentTarget) {
-          closeDialog(event);
-        }
+        // Only a click beside the window lands on the dialog itself.
+        if (!busy && event.target === event.currentTarget) closeDialog(event);
       }}
       aria-labelledby={titleId}
-      className="mx-0 mt-auto mb-0 max-h-[94dvh] w-full max-w-none rounded-t-card bg-panel text-ink transition duration-200 backdrop:bg-black/50 starting:translate-y-10 starting:opacity-0 sm:m-auto sm:w-[34rem] sm:rounded-card"
+      className="m-auto max-h-[calc(100dvh-20px)] w-[calc(100%-20px)] max-w-[420px] bg-transparent text-left text-[15px] font-normal backdrop:bg-[rgb(13_19_48/0.62)]"
     >
-      <div className="grid gap-6 px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:p-8">
-        <div className="flex items-start justify-between gap-4">
-          <h2 id={titleId} className="min-w-0 pt-1.5 text-[1.625rem] leading-tight font-semibold tracking-tight break-words">
+      <Folder live={live} front="grid gap-5 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <h2 id={titleId} className="line-clamp-2 min-w-0 pt-1.5 text-[22px] leading-[1.15] font-bold tracking-[-0.02em] break-words">
             {title}
           </h2>
           <button
             type="button"
             aria-label="Close"
+            disabled={busy}
             onClick={closeDialog}
-            className="-mr-1.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-teal transition duration-150 hover:bg-wash active:scale-95"
+            className="-mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-[10px] transition-colors duration-150 hover:bg-ink/10 active:bg-ink/20 disabled:opacity-40 sm:size-9"
           >
-            <Icon name="close" />
+            <Icon name="close" className="size-4.5" />
           </button>
         </div>
         {children}
-      </div>
+      </Folder>
     </dialog>
   );
 }

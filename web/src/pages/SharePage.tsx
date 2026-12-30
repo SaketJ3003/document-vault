@@ -1,15 +1,15 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
-import { ArrivalScene, type Arrival } from '../components/art/ArrivalScene';
-import { Logo } from '../components/art/Logo';
+import { useParams } from 'react-router';
 import { Button } from '../components/Button';
-import { TideLine } from '../components/TideLine';
+import { Folder } from '../components/Folder';
+import { Logo } from '../components/Logo';
+import { PaperLines } from '../components/PaperSheet';
+import { ErrorText } from '../components/ui/ErrorText';
 import { TextField } from '../components/ui/fields';
-import { Icon } from '../components/ui/Icon';
-import { Card, Notice, Skeleton } from '../components/ui/surfaces';
 import { ApiError, downloadSharedFile, openSharedLink, type SharedFile } from '../lib/api';
 import { describeFile, formatDateTime, plural, timeLeft } from '../lib/format';
+import { useNow } from '../lib/useNow';
 
 /** What a receiver sees. No account is needed. */
 export function SharePage() {
@@ -24,27 +24,28 @@ export function SharePage() {
 
   if (shared.isPending) {
     return (
-      <Scene arrival="waiting" title="Opening the link…">
-        <Skeleton className="h-72 rounded-card" />
-      </Scene>
+      <ReceivedFolder live={false} closed title="Opening the link…">
+        {null}
+      </ReceivedFolder>
     );
   }
   if (shared.isError) {
     return hasStatus(shared.error, 404, 410) ? (
-      <Ended error={shared.error} />
+      <Closed error={shared.error} />
     ) : (
-      <Scene arrival="waiting" title="The link did not open">
-        <p className="text-center text-soft">Check your connection, then try again.</p>
-        <Button className="mx-auto mt-6" loading={shared.isFetching} onClick={() => shared.refetch()}>
+      <ReceivedFolder live={false} closed title="The link did not open">
+        <p>Check your connection, then try again.</p>
+        <Button className="mt-4" loading={shared.isFetching && 'Trying again…'} onClick={() => shared.refetch()}>
           Try again
         </Button>
-      </Scene>
+      </ReceivedFolder>
     );
   }
   return <SharedPaper token={token} shared={shared.data} />;
 }
 
 function SharedPaper({ token, shared }: { token: string; shared: SharedFile }) {
+  const now = useNow();
   const [password, setPassword] = useState('');
   const downloading = useMutation({
     mutationFn: () => downloadSharedFile(token, password || undefined),
@@ -53,135 +54,152 @@ function SharedPaper({ token, shared }: { token: string; shared: SharedFile }) {
   const { error, isSuccess } = downloading;
   const downloadsLeft = shared.downloadsLeft - (isSuccess ? 1 : 0);
 
-  // Somebody took the last download, or the time ran out, while this page was open.
+  // Somebody took the last download, or the link was cancelled, while this page was open.
   if (hasStatus(error, 404, 410)) {
-    return <Ended error={error} />;
+    return <Closed error={error} />;
+  }
+  if (isSuccess && downloadsLeft === 0) {
+    return (
+      <ReceivedFolder live={false} closed title="Downloaded. This link is now closed.">
+        <p>That was the last download. Check your downloads folder.</p>
+      </ReceivedFolder>
+    );
+  }
+  if (Date.parse(shared.expiresAt) <= now) {
+    return <Closed error={new ApiError(410, 'This link has expired')} />;
   }
   return (
-    <Scene
-      arrival={isSuccess ? 'delivered' : shared.file ? 'open' : 'protected'}
-      title={`${shared.sharedBy} shared a document with you`}
-    >
-      <Card className="grid gap-6">
-        {shared.file ? (
-          <div>
-            <h2 className="text-[1.625rem] leading-tight font-semibold tracking-tight break-words">{shared.file.name}</h2>
-            <p className="mt-1 text-soft">{describeFile(shared.file)}</p>
-          </div>
-        ) : (
-          <div>
-            <h2 className="text-[1.625rem] leading-tight font-semibold tracking-tight">Protected document</h2>
-            <p className="mt-1 text-soft">Ask the sender for the password if you do not have it.</p>
-          </div>
-        )}
-        <div>
-          <TideLine {...shared} downloadsLeft={downloadsLeft} category="RENT" />
-          <p className="mt-2.5 flex flex-wrap justify-between gap-x-6">
-            <span className="font-semibold">{plural(downloadsLeft, 'download')} left</span>
-            <span className="text-soft" title={`Closes ${formatDateTime(shared.expiresAt)}`}>
-              {timeLeft(shared.expiresAt)}
-            </span>
-          </p>
-        </div>
-        {isSuccess ? (
-          <Notice kind="success" title="Downloaded. Check your downloads folder." />
-        ) : isLocked(error) ? (
-          <Locked error={error} onRetry={downloading.reset} />
-        ) : (
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              downloading.mutate();
-            }}
-            className="grid gap-5"
-          >
-            {!shared.file && (
-              <TextField
-                label="Password"
-                type="password"
-                required
-                maxLength={100}
-                autoComplete="off"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                // The server says how many attempts are left.
-                error={hasStatus(error, 401) ? error.message : undefined}
-              />
-            )}
-            {error && !hasStatus(error, 401) && (
-              <Notice kind="error" title="The file did not download">
-                Check your connection, then try again.
-              </Notice>
-            )}
-            <Button type="submit" icon="download" loading={downloading.isPending}>
-              {downloading.isPending ? 'Downloading…' : 'Download'}
-            </Button>
-          </form>
-        )}
-      </Card>
-      <p className="mx-auto mt-5 max-w-[44ch] text-center text-[0.9375rem] text-soft">
+    <ReceivedFolder live title={shared.file ? withoutEnding(shared.file.name) : 'This paper is locked'}>
+      {shared.file ? (
+        <p>
+          {describeFile(shared.file)}
+          <br />
+          Shared by {shared.sharedBy}
+        </p>
+      ) : (
+        <p>{shared.sharedBy} shared this with a password. Ask them for it.</p>
+      )}
+      <div className="my-6" title={`Closes ${formatDateTime(shared.expiresAt)}`}>
+        <p className="text-3xl leading-[1.05] font-bold tracking-[-0.03em]">{timeLeft(shared.expiresAt, now)}</p>
+        <p className="mt-1 font-medium">{plural(downloadsLeft, 'download')} left</p>
+      </div>
+      {isSuccess ? (
+        <p role="status" className="font-semibold">
+          Downloaded. Check your downloads folder.
+        </p>
+      ) : isLocked(error) ? (
+        <Locked error={error} onRetry={downloading.reset} />
+      ) : (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            downloading.mutate();
+          }}
+          className="grid gap-4"
+        >
+          {!shared.file && (
+            <TextField
+              label="Password"
+              type="password"
+              required
+              maxLength={100}
+              autoComplete="off"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              // The server says how many attempts are left.
+              error={hasStatus(error, 401) ? error.message : undefined}
+            />
+          )}
+          {error && !hasStatus(error, 401) && (
+            <ErrorText>The file did not download. Check your connection, then try again.</ErrorText>
+          )}
+          <Button type="submit" className="sm:min-h-11" loading={downloading.isPending && 'Downloading…'}>
+            Download
+          </Button>
+        </form>
+      )}
+      <p className="mt-5 text-sm">
         The sender can see when this link is opened and when the file is downloaded.
       </p>
-    </Scene>
+    </ReceivedFolder>
   );
 }
 
 function Locked({ error, onRetry }: { error: ApiError; onRetry: () => void }) {
   return (
-    <div role="alert" className="grid justify-items-center gap-1 rounded-[20px] bg-wash px-5 py-6 text-center">
-      <span className="mb-2 grid size-14 place-items-center rounded-full bg-panel text-teal">
-        <Icon name="lock" className="size-7" />
-      </span>
-      <p className="text-lg font-semibold">Too many wrong passwords</p>
-      <p className="text-soft">
-        {error.status === 429 ? 'This link is locked for a while.' : 'This link is now locked for 15 minutes.'} Come back
-        later with the right password, or ask the sender for a new link.
-      </p>
-      <Button look="text" className="mt-1" onClick={onRetry}>
+    <div>
+      <ErrorText>
+        <p>Too many wrong passwords</p>
+        <p className="font-normal">
+          {error.status === 429 ? 'This link is locked for a while.' : 'This link is now locked for 15 minutes.'} Come
+          back later with the right password, or ask the sender for a new link.
+        </p>
+      </ErrorText>
+      <Button look="second" className="mt-4 w-full" onClick={onRetry}>
         Try again
       </Button>
     </div>
   );
 }
 
-function Ended({ error }: { error: ApiError }) {
+function Closed({ error }: { error: ApiError }) {
   return (
-    <Scene arrival="ended" title={error.message}>
-      <Card className="text-center">
-        <p className="mx-auto max-w-[34ch] text-lg text-balance">
-          {error.status === 404
-            ? 'Check that you have the whole address, or ask the person who sent it.'
-            : 'If you still need the paper, ask the person who sent it for a new link.'}
-        </p>
-      </Card>
-      <p className="mx-auto mt-6 max-w-[40ch] text-center text-soft">
-        Links on Sandook close by themselves, so papers are not left lying around.
-        <Link to="/" className="mx-auto flex min-h-11 w-fit items-center font-semibold text-teal underline underline-offset-4">
-          See how it works
-        </Link>
+    <ReceivedFolder live={false} closed title={error.status === 404 ? 'This link does not exist' : 'This link has closed'}>
+      <p>
+        {error.status === 404
+          ? 'Check that you have the whole address, or ask the person who sent it.'
+          : `${error.message}. Ask the person who sent it for a new link.`}
       </p>
-    </Scene>
+    </ReceivedFolder>
   );
 }
 
-function Scene({ arrival, title, children }: { arrival: Arrival; title: string; children: ReactNode }) {
+type ReceivedFolderProps = {
+  live: boolean;
+  /** Without a paper. The front slides up over the place where it was. */
+  closed?: boolean;
+  title: string;
+  children: ReactNode;
+};
+
+/** One folder: it fills a phone, and stands in the middle of a larger screen. */
+function ReceivedFolder({ live, closed = false, title, children }: ReceivedFolderProps) {
   return (
-    <>
-      <header className="relative overflow-hidden bg-deep text-white">
-        <div className="mx-auto flex max-w-6xl px-5 py-2.5 sm:px-8">
-          <Link to="/" className="flex min-h-11 items-center">
-            <Logo />
-          </Link>
-        </div>
-        {/* There is always room for two lines, so nothing jumps when the title arrives. */}
-        <h1 className="mx-auto max-w-[20ch] px-5 pt-3 pb-52 text-center text-[2.1rem] leading-[1.1] font-light tracking-tight text-balance break-words sm:pt-6 sm:pb-60 sm:text-5xl">
-          <span className="flex min-h-[2.2em] items-center justify-center">{title}</span>
-        </h1>
-        <ArrivalScene arrival={arrival} />
+    <div className="flex min-h-dvh flex-col sm:items-center">
+      <header className="w-full px-5 pt-6 pb-5 sm:max-w-92 sm:px-0 sm:pt-12">
+        <Logo />
       </header>
-      <main className="mx-auto grid max-w-lg px-5 pt-4 pb-14">{children}</main>
-    </>
+      <main className="flex w-full flex-1 flex-col sm:max-w-92 sm:flex-none">
+        <Folder
+          live={live}
+          tab="w-[46%]"
+          className="flex-1"
+          front="max-sm:rounded-b-none px-5 pt-5 pb-6"
+          back={
+            <div
+              aria-hidden="true"
+              className={`overflow-hidden px-[8%] pt-4 transition-[height] duration-400 ${closed ? 'h-14' : 'h-36'}`}
+            >
+              {/* Only lines. A readable preview would let people skip the download limit. */}
+              {!closed && (
+                <div className="h-full bg-sheet px-6 pt-5">
+                  <PaperLines />
+                </div>
+              )}
+            </div>
+          }
+        >
+          <h1 className="mb-1.5 text-2xl leading-[1.08] font-bold tracking-[-0.03em] break-words">{title}</h1>
+          <div aria-live="polite">{children}</div>
+        </Folder>
+      </main>
+    </div>
   );
+}
+
+/** "Rent agreement.pdf" becomes "Rent agreement". The type is shown below it. */
+function withoutEnding(fileName: string): string {
+  return fileName.replace(/\.[^.]+$/, '');
 }
 
 function hasStatus(error: unknown, ...statuses: number[]): error is ApiError {

@@ -1,90 +1,55 @@
-# Sandook: design rules
+# Sandook design rules: folders that light up
 
-Sandook is a family trunk. Papers live safely in the trunk. A shared paper folds into a small paper boat and sails
-out. The tide line shows how long it has left. The logo, landing page, sharing, empty screens and errors all tell
-this one story.
+**An orange folder has a link open right now. A blue folder is private.**
 
-The look is Sea Glass. The server, security rules, API and server tests do not change for the design.
+- Orange is never decoration: not for ordinary buttons, categories or pictures.
+- When a link opens, is cancelled, runs out of time or uses its last download, its folder changes colour.
+- Colour is never the only signal. The words "1 hour left" or "Only you" always stand next to it.
 
 ## Colours
 
-Flat colour only. No gradients, glass effects or glow. Text contrast is at least 4.5 to 1.
+All colours are defined once, in `web/src/index.css`, with a light and a dark value. Inside a folder, the classes
+`live` (orange) and `shut` (blue) replace the colours of everything in it, so a button never needs to know where it is.
 
-| Role | Light | Dark |
-|---|---|---|
-| Page | `#F6FAF9` | `#0B1A1B` |
-| Card | `#FFFFFF` | `#132A2B` |
-| Text | `#0F2E2E` | `#E6F3F1` |
-| Quiet text | `#456160` | `#A9C4C1` |
-| Teal: links, icons, tide line | `#0B5D5B` | `#6FC2BA` (`#0B5D5B` is too dark here: 2 to 1) |
-| Teal areas with white text | `#0B5D5B` | `#0B5D5B` |
-| Coral | `#FF6B4A` | `#FF6B4A` |
+| Name | Light | Dark | Use |
+|---|---|---|---|
+| `page` | `#E8EDFB` | `#0D1330` | Page |
+| `ink` | `#131D45` | `#EDF1FF` | Text and lines |
+| `muted` | `#46517F` | `#AEB9E6` | Quiet text, on the page only |
+| `line`, `dash` | `#A9B8EA`, `#7C8FD0` | `#3A477F`, `#5B6BB0` | Dividers, dashed outlines |
+| `btn` | `#131D45` | `#EDF1FF` | Main button. On orange always `#131D45` |
+| `chip` | `#CBD6F7` | `#222D62` | A choice that is not selected |
+| `front`, `back` in `live` | `#FF8B3D`, `#DD681F` | the same | Folder with an open link |
+| `front`, `back` in `shut` | `#B7C6F3`, `#8FA3E0` | `#33427F`, `#222D62` | Private folder |
+| `danger` | `#A3220F` | `#FF9A85` | Deleting and errors, on the page only. In folders: ink with an icon |
 
-**Coral has two uses only:** the one main button of a screen (text `#0F2E2E`), and links about to end. Coral is never
-the only sign: the words beside the line say the same thing. An open panel counts as its own screen.
+Text contrast is at least 4.5 to 1. No shadows and no gradients.
 
-| Category | Light: background / icon | Dark: background / icon |
-|---|---|---|
-| Marksheet | `#FFE0E6` / `#B4234A` | `#43202C` / `#FF9DB4` |
-| Bill | `#FFEDB8` / `#8A5A00` | `#3D3014` / `#FFD166` |
-| Insurance | `#D3F2E1` / `#17714A` | `#173A2B` / `#7FDDB0` |
-| Rent | `#DCE8FF` / `#2456C7` | `#1D2E54` / `#A3C2FF` |
-| Other | `#EAE1FF` / `#6941C0` | `#30264F` / `#C9B3FF` |
+## Type and size
 
-## Shape and space
+One family: Gabarito. The interface is small and calm: text 15px, buttons 14px, page titles 27 to 40px, section titles
+20px, the time left on a paper's page 38px. Sentence case everywhere.
 
-- Cards 28px radius. Papers 16px. Buttons, inputs and dropdowns fully rounded. Dropdown arrow 18px from the edge.
-- One grid for the whole app. Generous space. Touch targets at least 44px.
-- The tall wave header is only on Landing, Home, sign in and the public page. Other screens have a short header.
+Pages are at most 1040px wide. Buttons are 36px tall, and 44px on phones so that fingers can hit them. Fields use 16px
+text on phones, because iPhones zoom into smaller ones.
 
-## Type
+## Parts
 
-Hanken Grotesk everywhere. Page titles light and large. Section titles 26px semibold. Row titles 18px semibold.
-Text 17px.
+- **Folder** (`Folder.tsx`): a tab, the back with the paper, and the front. The front grows with its content. Long names
+  wrap to two lines and then end with "…".
+- **Paper** (`PaperSheet.tsx`): the real first page, or the name and grey lines.
+- **Window** (`ui/Dialog.tsx`): a folder over a dark page. Orange only for sharing.
+- **Button** (`Button.tsx`): main, second (outline), text (underlined), danger. While it works, its words change and a
+  second click does nothing.
 
-## Drawings
+## Pages
 
-- Icons are SVG: filled, rounded, two colours, one drawing style.
-- The trunk, the paper and the boat are always drawn the same way, only at different sizes.
+- **Home:** the headline is a sentence made from real data. Open links first, then private papers, then activity.
+- **Shared link page:** never a readable preview, because it would let people skip the download limit. Before the right
+  password, and after the link has closed, nothing about the paper is shown.
+- **Phones (below 720px):** navigation at the bottom, a plus button at the top, one column, nothing scrolls sideways.
 
-## Tide line
+## Movement
 
-It drains by time or by downloads, whichever is closer to the end. It turns coral when a quarter or less is left. The time left is written in plain words, such as "1 hour left".
-
-## Motion
-
-- 150 to 250ms, except the boat.
-- After "Create link", the paper folds into a boat and sails off in about 1 second. The link and "Copy link" are ready
-  as soon as the server answers. The boat sails above them and never delays copying.
-- The landing card starts again 2 seconds after its link ends.
-- With reduced motion, nothing moves: every scene shows its finished picture.
-
-## Every control and screen
-
-- Hover, pressed, focus, loading, success and error states on every control.
-- Loading shapes match the real layout, so nothing jumps.
-- Everything works by keyboard, in light and dark, on phones and on large screens.
-- On phones: navigation at the bottom, share panel as a bottom sheet.
-
-## Words
-
-Friendly and plain. Never show a technical error: say what happened and what to do next. A button keeps its name through
-the whole task. Never claim end-to-end encryption.
-
-## Screens
-
-1. **Landing:** a rounded trunk with colourful papers and one boat sailing away. Main button "Try demo". Then a real
-   screenshot of Home, three illustrated steps, and "Try demo" again.
-2. **Home:** the sentence about open links. Active links as cards with category icon, tide line and time left. Recent
-   papers in category colours. Storage as one slim line.
-3. **Vault:** short header with search and "Add document" beside the title. Rounded category chips. Real first-page
-   previews, never cut at the sides. Drop files anywhere, with progress on the card. Demo visitors see "Add document"
-   and learn that uploading needs sign-in.
-4. **Document:** a clean picture of the first page. "Share" is the main button at the top, Download is secondary.
-   Details are plain text with Edit. On phones, share links come before details.
-5. **Share panel:** 1 hour, 1 day, 7 days or 30 days as large choices. Plus and minus for downloads. A password switch.
-   One live sentence: "Closes after 1 day or 2 downloads, whichever comes first."
-6. **Shared links:** cards under "Sailing now" and "Ended". History opens inside the card.
-7. **Public page:** the boat arrives with the paper, who sent it and what is left. One Download button. Also designed:
-   password, wrong password, locked and ended.
-8. **Sign in, Settings, page not found, privacy, terms and every empty screen** get the same care.
+A folder changes colour in 350ms. "Look inside" lifts the paper in 300ms. After the last download the front slides up in
+400ms. Nothing moves by itself, and nothing moves with "reduce motion" on.

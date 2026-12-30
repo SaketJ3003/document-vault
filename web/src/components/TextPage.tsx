@@ -1,7 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
-import { Link } from 'react-router';
-import { Logo } from './art/Logo';
 import { LegalLinks } from './LegalLinks';
+import { Logo } from './Logo';
 
 type Props = { title: string; updated: string; children: ReactNode };
 
@@ -14,34 +13,26 @@ export function TextPage({ title, updated, children }: Props) {
   }, [title]);
 
   return (
-    <>
-      <header className="bg-deep text-white">
-        <div className="mx-auto max-w-3xl px-5 py-2.5 sm:px-8">
-          <Link to="/" className="inline-flex min-h-11 items-center">
-            <Logo />
-          </Link>
-        </div>
-      </header>
-      <main className="mx-auto grid max-w-3xl gap-10 px-5 pt-10 pb-16 sm:px-8 sm:pt-14">
+    <div className="page-width pt-4 pb-5">
+      <Logo />
+      <main className="grid max-w-[70ch] gap-7 pt-6 pb-12">
         <div>
-          <h1 className="text-[2.6rem] leading-[1.1] font-light tracking-tight sm:text-5xl">{title}</h1>
-          <p className="mt-3 text-soft">Last updated: {updated}</p>
+          <h1 className="page-title">{title}</h1>
+          <p className="mt-2 text-sm text-muted">Last updated: {updated}</p>
         </div>
         {children}
       </main>
-      <footer className="border-t border-line">
-        <div className="mx-auto max-w-3xl px-5 py-6 sm:px-8">
-          <LegalLinks />
-        </div>
+      <footer className="border-t border-line pt-2">
+        <LegalLinks />
       </footer>
-    </>
+    </div>
   );
 }
 
 export function TextSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid max-w-[65ch] gap-3 [&_li]:mt-2 [&_li]:marker:text-teal [&_ul]:list-disc [&_ul]:pl-5">
-      <h2 className="text-[1.625rem] leading-tight font-semibold tracking-tight">{title}</h2>
+    <section className="grid gap-2 [&_li]:mt-1.5 [&_ul]:list-disc [&_ul]:pl-5">
+      <h2 className="section-title">{title}</h2>
       {children}
     </section>
   );
