@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { Logo } from './art/Logo';
 import { LegalLinks } from './LegalLinks';
-import { Waves } from './Waves';
 
 type Props = { title: string; updated: string; children: ReactNode };
 
@@ -15,18 +15,21 @@ export function TextPage({ title, updated, children }: Props) {
 
   return (
     <>
-      <header className="relative bg-deep text-white">
-        <div className="mx-auto max-w-3xl px-5 pt-3 pb-28 sm:px-8">
-          <Link to="/" className="inline-block py-2 text-lg font-semibold">
-            Document Vault
+      <header className="bg-deep text-white">
+        <div className="mx-auto max-w-3xl px-5 py-2.5 sm:px-8">
+          <Link to="/" className="inline-flex min-h-11 items-center">
+            <Logo />
           </Link>
-          <h1 className="mt-8 text-4xl leading-[1.1] font-light tracking-tight sm:text-5xl">{title}</h1>
-          <p className="mt-4 text-white/85">Last updated: {updated}</p>
         </div>
-        <Waves />
       </header>
-      <main className="mx-auto grid max-w-3xl gap-9 px-5 py-10 sm:px-8">{children}</main>
-      <footer className="bg-wash">
+      <main className="mx-auto grid max-w-3xl gap-10 px-5 pt-10 pb-16 sm:px-8 sm:pt-14">
+        <div>
+          <h1 className="text-[2.6rem] leading-[1.1] font-light tracking-tight sm:text-5xl">{title}</h1>
+          <p className="mt-3 text-soft">Last updated: {updated}</p>
+        </div>
+        {children}
+      </main>
+      <footer className="border-t border-line">
         <div className="mx-auto max-w-3xl px-5 py-6 sm:px-8">
           <LegalLinks />
         </div>
@@ -37,8 +40,8 @@ export function TextPage({ title, updated, children }: Props) {
 
 export function TextSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid max-w-[65ch] gap-3 [&_li]:mt-1.5 [&_ul]:list-disc [&_ul]:pl-5">
-      <h2 className="text-xl font-medium">{title}</h2>
+    <section className="grid max-w-[65ch] gap-3 [&_li]:mt-2 [&_li]:marker:text-teal [&_ul]:list-disc [&_ul]:pl-5">
+      <h2 className="text-[1.625rem] leading-tight font-semibold tracking-tight">{title}</h2>
       {children}
     </section>
   );

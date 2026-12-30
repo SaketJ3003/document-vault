@@ -40,7 +40,8 @@ function NotFoundPage() {
   return (
     <Message
       title="This page does not exist"
-      text="The address may be mistyped."
+      text="The address may be mistyped, or the page has moved."
+      picture="boat"
       action={{ label: 'Go to Home', onClick: () => navigate('/home') }}
     />
   );

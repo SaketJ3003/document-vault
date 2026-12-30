@@ -1,4 +1,6 @@
-# Document Vault
+# Sandook
+
+A *sandook* is the trunk in which a family keeps its important papers.
 
 Store important documents and share them through links that expire.
 

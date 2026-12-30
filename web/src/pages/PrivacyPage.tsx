@@ -5,7 +5,7 @@ export function PrivacyPage() {
     <TextPage title="Privacy policy" updated="29 December 2026">
       <TextSection title="In short">
         <p>
-          Document Vault is a personal portfolio project. It keeps only what it needs to work. There are no
+          Sandook is a personal portfolio project. It keeps only what it needs to work. There are no
           ads and no tracking, and your data is not sold.
         </p>
       </TextSection>

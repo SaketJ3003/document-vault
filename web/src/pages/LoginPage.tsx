@@ -1,6 +1,9 @@
 import { Link, Navigate, useSearchParams } from 'react-router';
+import { Logo } from '../components/art/Logo';
+import { Trunk } from '../components/art/Trunk';
 import { DemoButton } from '../components/DemoButton';
 import { LegalLinks } from '../components/LegalLinks';
+import { Notice } from '../components/ui/surfaces';
 import { Waves } from '../components/Waves';
 import { useMe } from '../lib/useMe';
 
@@ -14,41 +17,45 @@ export function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-dvh grid-rows-[auto_1fr]">
+    <>
       <header className="relative bg-deep text-white">
-        <p className="mx-auto max-w-6xl px-5 py-5 text-lg font-semibold sm:px-8">
-          <Link to="/">Document Vault</Link>
-        </p>
-        <h1 className="mx-auto max-w-[17em] px-5 pt-8 pb-56 text-center text-4xl leading-[1.1] font-light tracking-tight text-balance sm:text-5xl">
-          Keep important documents close. Share them for only as long as needed.
+        <div className="mx-auto max-w-6xl px-5 py-4 sm:px-8">
+          <Link to="/" className="inline-flex min-h-11 items-center">
+            <Logo />
+          </Link>
+        </div>
+        <h1 className="px-5 pt-2 text-center text-[2.6rem] leading-[1.1] font-light tracking-tight sm:text-5xl">
+          Open your trunk
         </h1>
+        {/* The trunk stands in the shallow water, like on the landing page. */}
+        <Trunk papers={['OTHER', 'BILL', 'MARKSHEET', 'RENT']} className="mx-auto mt-6 w-60 pb-7 sm:w-72" />
         <Waves />
       </header>
-      <main className="relative z-10 mx-auto -mt-36 w-full max-w-md px-5 pb-12">
-        <div className="grid gap-5 rounded-3xl bg-panel p-8 shadow-[0_22px_50px_-26px_#063030]">
-          <h2 className="text-2xl font-medium">Sign in</h2>
+      <main className="mx-auto w-full max-w-md px-5 pt-6 pb-12">
+        <div className="grid gap-4">
           {params.get('error') && (
-            <p role="alert" className="rounded-xl bg-wash px-4 py-3">
-              Google sign-in did not finish. Please try again.
-            </p>
+            <Notice kind="error" title="Google sign-in did not finish">
+              Please try again.
+            </Notice>
           )}
-          {/* A normal link, not fetch: the browser itself must travel to Google. */}
+          {/* A normal link, not fetch: the browser itself must travel to Google. Google asks for a white button. */}
           <a
             href="/api/auth/google"
-            className="flex min-h-12 items-center justify-center gap-3 rounded-full border border-line bg-white px-6 font-semibold text-[#1f1f1f] transition hover:bg-[#f2f7f6]"
+            className="flex min-h-13 items-center justify-center gap-3 rounded-full border-2 border-teal bg-white px-7 font-semibold text-[#1f1f1f] transition duration-150 hover:bg-[#e2f0ee] active:scale-[0.98]"
           >
             <GoogleLogo />
             Continue with Google
           </a>
+          <p className="mt-3 text-center text-soft">Just looking? The demo needs no account.</p>
           <DemoButton look="quiet" />
-          <p className="text-sm text-soft">
-            Only you can open your files unless you share a link. They are not end-to-end encrypted,
-            which means our server is able to read them.
-          </p>
         </div>
-        <LegalLinks className="mt-5 justify-center" />
+        <p className="mt-6 text-center text-[0.9375rem] text-pretty text-soft">
+          Only you can open your files unless you share a link. They are not end-to-end encrypted, which means our
+          server is able to read them.
+        </p>
+        <LegalLinks className="mt-3 justify-center" />
       </main>
-    </div>
+    </>
   );
 }
 
