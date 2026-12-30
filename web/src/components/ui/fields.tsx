@@ -1,15 +1,17 @@
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useId, type ComponentProps } from 'react';
+import { ErrorText } from './ErrorText';
 import { Icon } from './Icon';
 
-const control =
-  'min-h-13 w-full rounded-full border-2 border-line bg-panel px-6 transition duration-150 placeholder:text-soft hover:border-teal aria-invalid:border-ink';
+/** 16px on phones, because iPhones zoom into smaller fields. */
+export const fieldClass =
+  'min-h-11 w-full min-w-0 rounded-[10px] border-[1.5px] border-ink bg-field px-3.5 text-base text-ink placeholder:text-ink/70 sm:min-h-10 sm:text-[15px]';
 
 type TextFieldProps = ComponentProps<'input'> & { label: string; hint?: string; error?: string };
 
-export function TextField({ label, hint, error, className = '', ...props }: TextFieldProps) {
+export function TextField({ label, hint, error, ...props }: TextFieldProps) {
   const id = useId();
   return (
-    <div className={`grid gap-2 ${className}`}>
+    <div className="grid gap-1.5">
       <label htmlFor={id} className="font-semibold">
         {label}
       </label>
@@ -17,32 +19,10 @@ export function TextField({ label, hint, error, className = '', ...props }: Text
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={error || hint ? `${id}-help` : undefined}
-        className={control}
+        className={fieldClass}
         {...props}
       />
-      {(error || hint) && (
-        <p id={`${id}-help`} role={error ? 'alert' : undefined} className={error ? 'flex gap-2 font-medium' : 'text-soft'}>
-          {error && <Icon name="alert" />}
-          {error ?? hint}
-        </p>
-      )}
-    </div>
-  );
-}
-
-export function Select({ label, className = '', children, ...props }: ComponentProps<'select'> & { label: string }) {
-  const id = useId();
-  return (
-    <div className={`grid gap-2 ${className}`}>
-      <label htmlFor={id} className="font-semibold">
-        {label}
-      </label>
-      <div className="relative">
-        <select id={id} className={`${control} cursor-pointer appearance-none pr-12`} {...props}>
-          {children}
-        </select>
-        <Icon name="down" className="pointer-events-none absolute inset-y-0 right-[18px] my-auto size-5 text-teal" />
-      </div>
+      {error ? <ErrorText id={`${id}-help`}>{error}</ErrorText> : hint && <p id={`${id}-help`}>{hint}</p>}
     </div>
   );
 }
@@ -51,10 +31,10 @@ type SwitchProps = { label: string; hint?: string; checked: boolean; onChange: (
 
 export function Switch({ label, hint, checked, onChange }: SwitchProps) {
   return (
-    <label className="relative flex min-h-11 cursor-pointer items-center justify-between gap-6">
+    <label className="relative flex min-h-11 cursor-pointer items-center justify-between gap-5">
       <span>
         <span className="block font-semibold">{label}</span>
-        {hint && <span className="block text-soft">{hint}</span>}
+        {hint && <span className="block text-sm">{hint}</span>}
       </span>
       <input
         type="checkbox"
@@ -65,7 +45,7 @@ export function Switch({ label, hint, checked, onChange }: SwitchProps) {
       />
       <span
         aria-hidden="true"
-        className="relative h-8 w-14 shrink-0 rounded-full bg-soft transition duration-150 peer-checked:bg-teal peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-teal after:absolute after:top-1 after:left-1 after:size-6 after:rounded-full after:bg-panel after:transition after:duration-150 peer-checked:after:translate-x-6"
+        className="relative h-7 w-12 shrink-0 rounded-full border-2 border-ink transition-colors duration-150 peer-checked:bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-ink after:transition after:duration-150 peer-checked:after:translate-x-5 peer-checked:after:bg-front"
       />
     </label>
   );
@@ -77,15 +57,15 @@ type StepperProps = { label: string; value: number; min: number; max: number; on
 export function Stepper({ label, value, min, max, onChange }: StepperProps) {
   const id = useId();
   const button =
-    'grid size-13 cursor-pointer place-items-center rounded-full border-2 border-line text-teal transition duration-150 hover:border-teal active:bg-wash disabled:cursor-default disabled:opacity-40 disabled:hover:border-line';
+    'grid size-11 cursor-pointer place-items-center rounded-[10px] bg-chip transition-colors duration-150 hover:bg-chip/70 disabled:cursor-default disabled:opacity-50 sm:size-9';
   return (
     <div className="flex items-center justify-between gap-4">
       <label htmlFor={id} className="font-semibold">
         {label}
       </label>
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-1">
         <button type="button" aria-label="One less" disabled={value <= min} onClick={() => onChange(value - 1)} className={button}>
-          <Icon name="minus" className="size-5" />
+          <Icon name="minus" className="size-4" />
         </button>
         <input
           id={id}
@@ -94,10 +74,10 @@ export function Stepper({ label, value, min, max, onChange }: StepperProps) {
           value={value || ''}
           onChange={(event) => onChange(Math.min(max, Number(event.target.value.replace(/\D/g, ''))))}
           onBlur={() => onChange(Math.max(min, value))}
-          className="h-13 w-16 rounded-full bg-transparent text-center text-2xl font-semibold tabular-nums hover:bg-wash"
+          className="h-9 w-12 rounded-[10px] bg-transparent text-center text-lg font-bold tabular-nums hover:bg-ink/10"
         />
         <button type="button" aria-label="One more" disabled={value >= max} onClick={() => onChange(value + 1)} className={button}>
-          <Icon name="plus" className="size-5" />
+          <Icon name="plus" className="size-4" />
         </button>
       </div>
     </div>
@@ -107,24 +87,20 @@ export function Stepper({ label, value, min, max, onChange }: StepperProps) {
 type ChoicesProps<T extends string | number> = {
   legend: string;
   hideLegend?: boolean;
-  look: 'tiles' | 'chips';
-  options: { value: T; label: ReactNode }[];
+  /** All choices get the same width, for a short row. */
+  equal?: boolean;
+  options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
 };
 
-/** Pick one of a few: large tiles in a panel, or small rounded chips above a list. */
-export function Choices<T extends string | number>({ legend, hideLegend, look, options, value, onChange }: ChoicesProps<T>) {
+/** Pick one of a few. These are real radio buttons, so the arrow keys work. */
+export function Choices<T extends string | number>({ legend, hideLegend, equal, options, value, onChange }: ChoicesProps<T>) {
   const name = useId();
-  const tile =
-    look === 'tiles'
-      ? 'min-h-16 rounded-3xl px-3 text-center text-lg'
-      : 'min-h-11 rounded-full px-5 whitespace-nowrap';
   return (
-    // Chips scroll sideways on phones, so the group itself must be allowed to be narrow.
-    <fieldset className="min-w-0 max-w-full">
-      <legend className={hideLegend ? 'sr-only' : 'mb-2.5 font-semibold'}>{legend}</legend>
-      <div className={look === 'tiles' ? 'grid grid-cols-2 gap-2.5 sm:grid-cols-4' : '-mx-5 flex gap-2.5 overflow-x-auto px-5 py-1.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0'}>
+    <fieldset className="min-w-0">
+      <legend className={hideLegend ? 'sr-only' : 'mb-1.5 font-semibold'}>{legend}</legend>
+      <div className={equal ? 'grid grid-cols-4 gap-1.5' : 'flex flex-wrap gap-1.5'}>
         {options.map((option) => (
           <label key={option.value} className="relative cursor-pointer">
             <input
@@ -135,7 +111,7 @@ export function Choices<T extends string | number>({ legend, hideLegend, look, o
               className="peer sr-only"
             />
             <span
-              className={`flex items-center justify-center gap-2 border-2 border-line bg-panel font-semibold transition duration-150 hover:border-teal active:scale-[0.98] peer-checked:border-teal peer-checked:bg-teal peer-checked:text-panel peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-teal ${tile}`}
+              className={`flex min-h-11 items-center justify-center rounded-[10px] bg-chip text-sm font-semibold whitespace-nowrap transition-colors duration-150 peer-not-checked:hover:bg-chip/70 peer-checked:bg-btn peer-checked:text-btn-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 sm:min-h-9 ${equal ? 'px-1' : 'px-3'}`}
             >
               {option.label}
             </span>

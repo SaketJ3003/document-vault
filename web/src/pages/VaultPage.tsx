@@ -1,46 +1,37 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type DragEvent } from 'react';
-import { AddDocument, AddDocumentInDemo } from '../components/AddDocument';
-import { Trunk } from '../components/art/Trunk';
+import { Link } from 'react-router';
+import { CATEGORY_CHOICES } from '../components/AddDocument';
 import { Button } from '../components/Button';
-import { DocumentGallery, GallerySkeleton } from '../components/DocumentGallery';
-import { DocumentList } from '../components/DocumentList';
-import { ShortHeader } from '../components/Layout';
-import { Choices } from '../components/ui/fields';
-import { CategoryBadge, Icon } from '../components/ui/Icon';
-import { Notice } from '../components/ui/surfaces';
-import { CATEGORIES, listDocuments, type Category } from '../lib/api';
-import { plural } from '../lib/format';
+import { Folder, FolderIcon, FolderShape } from '../components/Folder';
+import { useAddDocument } from '../components/Layout';
+import { PaperSheet } from '../components/PaperSheet';
+import { LoadError } from '../components/ui/ErrorText';
+import { Choices, fieldClass } from '../components/ui/fields';
+import { Icon } from '../components/ui/Icon';
+import { CATEGORIES, listDocuments, type VaultDocument } from '../lib/api';
+import { describeFile, formatBytes, formatDate, timeLeft } from '../lib/format';
 import { useDebounced } from '../lib/useDebounced';
+import { useLinks } from '../lib/useLinks';
 import { useMe } from '../lib/useMe';
-import { useUploads } from '../lib/useUploads';
-
-const CATEGORY_CHIPS = [
-  { value: '', label: 'All' },
-  ...(Object.entries(CATEGORIES) as [Category, string][]).map(([value, label]) => ({
-    value,
-    label: (
-      <>
-        <CategoryBadge category={value} className="-ml-3 size-8 rounded-full" />
-        {label}
-      </>
-    ),
-  })),
-];
 
 const VIEWS = [
-  { value: 'gallery', label: 'Show as pictures', icon: 'grid' },
-  { value: 'list', label: 'Show as a list', icon: 'list' },
-] as const;
+  { value: 'folders', label: 'Folders' },
+  { value: 'list', label: 'List' },
+];
+
+/** A paper and what its link says: "1 hour left", "Only you", or nothing while that is not known. */
+type Row = { document: VaultDocument; live: boolean; status: string };
 
 export function VaultPage() {
   const { data: me } = useMe();
-  const { uploads, addFiles, dismissFailed } = useUploads();
+  const openAdd = useAddDocument();
+  const { open, now } = useLinks();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [type, setType] = useState('');
   const [page, setPage] = useState(1);
-  const [view, setView] = useState(() => localStorage.getItem('view') ?? 'gallery');
+  const [view, setView] = useState(() => (localStorage.getItem('view') === 'list' ? 'list' : 'folders'));
   const [dragging, setDragging] = useState(false);
   const settledSearch = useDebounced(search);
 
@@ -54,12 +45,10 @@ export function VaultPage() {
     queryFn: () => listDocuments(filters),
     placeholderData: keepPreviousData, // keep the old results on screen while new ones load
   });
-
-  const canUpload = !me?.isDemo;
-  const filtering = Boolean(settledSearch || category || type);
-  const running = uploads.filter((upload) => !upload.error);
-  const failed = uploads.filter((upload) => upload.error);
-  const items = documents.data?.items ?? [];
+  const rows: Row[] = (documents.data?.items ?? []).map((document) => {
+    const link = open?.find((other) => other.document.id === document.id); // the one that ends first
+    return { document, live: Boolean(link), status: link ? timeLeft(link.expiresAt, now) : open ? 'Only you' : '' };
+  });
 
   function chooseView(next: string) {
     localStorage.setItem('view', next);
@@ -72,25 +61,17 @@ export function VaultPage() {
     setPage(1);
   }
 
-  function clearFilters() {
-    filter(() => {
-      setSearch('');
-      setCategory('');
-      setType('');
-    });
-  }
-
   function handleDrop(event: DragEvent) {
     event.preventDefault();
     setDragging(false);
-    addFiles([...event.dataTransfer.files]);
+    openAdd([...event.dataTransfer.files]);
   }
 
   return (
     <div
-      className="min-h-dvh"
+      className="min-h-[85dvh]"
       onDragOver={(event) => {
-        if (canUpload && event.dataTransfer.types.includes('Files')) {
+        if (event.dataTransfer.types.includes('Files')) {
           event.preventDefault(); // without this the browser would open the file instead
           setDragging(true);
         }
@@ -98,120 +79,147 @@ export function VaultPage() {
       onDragLeave={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
       }}
-      onDrop={canUpload ? handleDrop : undefined}
+      onDrop={handleDrop}
     >
-      <ShortHeader />
-      <main className="mx-auto max-w-6xl px-5 pt-7 pb-16 sm:px-8 sm:pt-10 sm:pb-24">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
-          <h1 className="mr-auto text-[2.6rem] leading-none font-light tracking-tight sm:text-5xl">Vault</h1>
-          <SearchField value={search} onChange={(value) => filter(() => setSearch(value))} />
-          {canUpload ? <AddDocument onFiles={addFiles} /> : <AddDocumentInDemo />}
+      <main className="page-width pt-6 pb-14">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+          <h1 className="page-title">Vault</h1>
+          <input
+            type="search"
+            aria-label="Search by name"
+            placeholder="Search by name"
+            maxLength={150}
+            value={search}
+            onChange={(event) => filter(() => setSearch(event.target.value))}
+            className={`${fieldClass} sm:max-w-72`}
+          />
         </div>
-
-        <div className="mt-4 mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 sm:mt-7 sm:mb-8 sm:gap-y-4">
+        <div className="mt-4 mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 sm:mt-6">
           <Choices
             legend="Category"
             hideLegend
-            look="chips"
-            options={CATEGORY_CHIPS}
+            options={[{ value: '', label: 'All' }, ...CATEGORY_CHOICES]}
             value={category}
             onChange={(value) => filter(() => setCategory(value))}
           />
-          <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
-            <p role="status" className="mr-auto text-soft sm:sr-only">
-              {documents.data && plural(documents.data.total, 'paper')}
-            </p>
+          <div className="flex gap-1.5">
             <TypeSelect value={type} onChange={(value) => filter(() => setType(value))} />
-            <div role="group" aria-label="View" className="flex rounded-full bg-wash p-1">
-              {VIEWS.map(({ value, label, icon }) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-label={label}
-                  aria-pressed={view === value}
-                  onClick={() => chooseView(value)}
-                  className="grid h-11 w-12 cursor-pointer place-items-center rounded-full text-soft transition duration-150 hover:text-teal aria-pressed:bg-panel aria-pressed:text-teal"
-                >
-                  <Icon name={icon} />
-                </button>
-              ))}
-            </div>
+            <Choices legend="View" hideLegend options={VIEWS} value={view} onChange={chooseView} />
           </div>
         </div>
 
-        {failed.length > 0 && (
-          <div className="mb-8">
-            <Notice
-              kind="error"
-              title={`${plural(failed.length, 'file')} could not be added`}
-              action={
-                <Button look="quiet" onClick={dismissFailed}>
-                  OK
-                </Button>
-              }
-            >
-              {failed.map(({ id, fileName, error }) => (
-                <span key={id} className="mt-1 block break-words">
-                  <span className="font-medium text-ink">{fileName}:</span> {error}
-                </span>
-              ))}
-            </Notice>
-          </div>
-        )}
-
-        {documents.isPending && (
-          <>
-            <p role="status" className="sr-only">
-              Loading your documents…
-            </p>
-            <GallerySkeleton count={8} />
-          </>
-        )}
-        {documents.isError && (
-          <Notice
-            kind="error"
-            title="Your papers did not load"
-            action={
-              <Button look="quiet" onClick={() => documents.refetch()}>
-                Try again
-              </Button>
+        {documents.isPending && <Loading />}
+        {documents.isError && <LoadError what="Your papers" onRetry={() => documents.refetch()} />}
+        {documents.data?.total === 0 && (
+          <Nothing
+            searching={Boolean(settledSearch || type)}
+            inCategory={Boolean(category)}
+            onAdd={() => openAdd()}
+            onClear={() =>
+              filter(() => {
+                setSearch('');
+                setCategory('');
+                setType('');
+              })
             }
-          >
-            Check your connection, then try again.
-          </Notice>
+          />
         )}
-        {documents.data?.total === 0 && running.length === 0 && (
-          filtering ? <NothingFound onClear={clearFilters} /> : <EmptyVault />
-        )}
-        {(items.length > 0 || running.length > 0) &&
-          (view === 'list' ? (
-            <DocumentList documents={items} uploads={running} />
-          ) : (
-            <DocumentGallery documents={items} uploads={running} />
-          ))}
+        {rows.length > 0 && (view === 'list' ? <PaperTable rows={rows} /> : <FolderGrid rows={rows} />)}
         {documents.data && (documents.data.pages > 1 || page > 1) && (
           <Pages page={page} pages={documents.data.pages} onChange={setPage} />
         )}
+        {me && (
+          <p className="mt-7 text-sm text-muted">
+            {formatBytes(me.storageUsedBytes)} of {formatBytes(me.storageLimitBytes)} used
+          </p>
+        )}
       </main>
-      {dragging && <DropHere />}
+      {dragging && (
+        <div className="pointer-events-none fixed inset-3 z-30 grid place-content-center rounded-[20px] border-3 border-dashed border-dash bg-page/95 text-center">
+          <p className="page-title">Drop your papers here</p>
+        </div>
+      )}
     </div>
   );
 }
 
-function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+const grid = 'grid grid-cols-2 gap-x-4 gap-y-5 min-[60rem]:grid-cols-4 sm:grid-cols-3 sm:gap-5';
+
+function FolderGrid({ rows }: { rows: Row[] }) {
   return (
-    <div className="relative order-last w-full sm:order-none sm:w-72 lg:w-80">
-      <Icon name="search" className="pointer-events-none absolute inset-y-0 left-5 my-auto size-5.5 text-teal" />
-      <input
-        type="search"
-        aria-label="Search by name"
-        placeholder="Search by name"
-        maxLength={150}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="min-h-13 w-full rounded-full border-2 border-line bg-panel pr-5 pl-13 transition duration-150 placeholder:text-soft hover:border-teal"
-      />
-    </div>
+    <ul className={grid}>
+      {rows.map(({ document, live, status }) => (
+        <li key={document.id} className="flex min-w-0">
+          <Link to={`/documents/${document.id}`} className="group flex min-w-0 flex-1 rounded-[14px]">
+            <Folder
+              live={live}
+              className="min-w-0 flex-1"
+              front="flex min-h-28 flex-col justify-between gap-3 px-3.5 py-3"
+              back={<PaperSheet document={document} className="h-16" />}
+            >
+              <span>
+                <span className="line-clamp-2 text-base leading-[1.15] font-bold tracking-[-0.01em] break-words underline-offset-4 group-hover:underline">
+                  {document.name}
+                </span>
+                <span className="text-sm">{describeFile(document)}</span>
+              </span>
+              <span className="min-h-[1.4em] font-bold">{status}</span>
+            </Folder>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Below 720px only the name and the link have a column. The rest moves under the name. */
+function PaperTable({ rows }: { rows: Row[] }) {
+  const onlyWide = 'max-sm:hidden';
+  return (
+    <table className="w-full text-left [&_td]:py-2.5 [&_td]:pr-3 [&_th]:py-2 [&_th]:pr-3">
+      <thead>
+        <tr className="border-b-[1.5px] border-ink text-sm text-muted *:font-normal">
+          <th scope="col">Paper</th>
+          <th scope="col" className={onlyWide}>
+            Category
+          </th>
+          <th scope="col" className={onlyWide}>
+            File
+          </th>
+          <th scope="col" className={onlyWide}>
+            Added
+          </th>
+          <th scope="col">Link</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ document, live, status }) => (
+          <tr key={document.id} className="relative border-b border-line hover:bg-ink/5">
+            <td className="w-2/5 max-sm:w-auto">
+              <span className="flex items-center gap-3">
+                <FolderIcon live={live} />
+                <span className="min-w-0">
+                  {/* The link covers the whole row. */}
+                  <Link
+                    to={`/documents/${document.id}`}
+                    className="line-clamp-2 font-bold break-words after:absolute after:inset-0"
+                  >
+                    {document.name}
+                  </Link>
+                  <span className="block text-sm text-muted sm:hidden">
+                    {CATEGORIES[document.category]}, {describeFile(document)}
+                  </span>
+                </span>
+              </span>
+            </td>
+            <td className={onlyWide}>{CATEGORIES[document.category]}</td>
+            <td className={onlyWide}>{describeFile(document)}</td>
+            <td className={onlyWide}>{formatDate(document.createdAt)}</td>
+            <td className="font-semibold whitespace-nowrap">{status}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -222,37 +230,39 @@ function TypeSelect({ value, onChange }: { value: string; onChange: (value: stri
         aria-label="File type"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-13 cursor-pointer appearance-none rounded-full border-2 border-line bg-panel pr-12 pl-5 font-semibold transition duration-150 hover:border-teal"
+        className="min-h-11 cursor-pointer appearance-none rounded-[10px] border-[1.5px] border-ink bg-page pr-8 pl-3 text-base font-semibold sm:min-h-9 sm:text-sm"
       >
         <option value="">All files</option>
         <option value="pdf">PDF</option>
         <option value="image">Images</option>
       </select>
-      <Icon name="down" className="pointer-events-none absolute inset-y-0 right-[18px] my-auto size-5 text-teal" />
+      <Icon name="down" className="pointer-events-none absolute inset-y-0 right-2.5 my-auto size-3.5" />
     </div>
   );
 }
 
-function EmptyVault() {
-  return (
-    <div className="grid justify-items-center rounded-card bg-wash px-6 py-14 text-center">
-      <Trunk papers={['MARKSHEET', 'INSURANCE']} className="w-56" />
-      <h2 className="mt-7 text-3xl font-light tracking-tight">Your vault is empty</h2>
-      <p className="mt-3 max-w-[44ch] text-soft">
-        Drop your first papers anywhere on this page, or press “Add document”. PDF, JPG or PNG, up to 10 MB each.
-      </p>
-    </div>
-  );
-}
+type NothingProps = { searching: boolean; inCategory: boolean; onAdd: () => void; onClear: () => void };
 
-function NothingFound({ onClear }: { onClear: () => void }) {
+function Nothing({ searching, inCategory, onAdd, onClear }: NothingProps) {
+  if (!searching && !inCategory) {
+    return (
+      <button
+        type="button"
+        onClick={onAdd}
+        className="grid min-h-44 w-full max-w-72 cursor-pointer place-content-center gap-1 rounded-[14px] border-2 border-dashed border-dash p-4 transition-colors duration-150 hover:bg-ink/5"
+      >
+        <span className="font-semibold">Add your first paper</span>
+        <span className="text-sm text-muted">PDF, JPG or PNG, up to 10 MB each</span>
+      </button>
+    );
+  }
   return (
-    <div className="grid justify-items-center rounded-card bg-wash px-6 py-14 text-center">
-      <Trunk className="w-44" />
-      <h2 className="mt-7 text-3xl font-light tracking-tight">No documents match</h2>
-      <p className="mt-3 text-soft">Try a shorter name or another category.</p>
-      <Button look="quiet" className="mt-6" onClick={onClear}>
-        Clear search and filters
+    <div className="py-8">
+      <h2 className="section-title">
+        {searching ? 'No paper with that name.' : 'No papers here yet. Add a document to start this folder.'}
+      </h2>
+      <Button look="second" className="mt-4" onClick={onClear}>
+        Show all papers
       </Button>
     </div>
   );
@@ -260,25 +270,29 @@ function NothingFound({ onClear }: { onClear: () => void }) {
 
 function Pages({ page, pages, onChange }: { page: number; pages: number; onChange: (page: number) => void }) {
   return (
-    <nav aria-label="Pages" className="mt-12 flex items-center justify-center gap-5">
-      <Button look="quiet" disabled={page === 1} onClick={() => onChange(page - 1)}>
+    <nav aria-label="Pages" className="mt-8 flex items-center gap-4">
+      <Button look="second" disabled={page === 1} onClick={() => onChange(page - 1)}>
         Previous
       </Button>
       <span>
         Page {page} of {pages}
       </span>
-      <Button look="quiet" disabled={page >= pages} onClick={() => onChange(page + 1)}>
+      <Button look="second" disabled={page >= pages} onClick={() => onChange(page + 1)}>
         Next
       </Button>
     </nav>
   );
 }
 
-function DropHere() {
+function Loading() {
   return (
-    <div className="pointer-events-none fixed inset-0 z-30 grid place-content-center justify-items-center gap-6 bg-deep p-8 text-center text-white">
-      <Trunk papers={['RENT', 'BILL', 'MARKSHEET']} className="w-72 max-w-full" />
-      <p className="text-4xl font-light tracking-tight">Drop your papers into the trunk</p>
+    <div className={grid}>
+      <p role="status" className="sr-only">
+        Loading your papers…
+      </p>
+      {[1, 2, 3, 4].map((number) => (
+        <FolderShape key={number} className="h-48" />
+      ))}
     </div>
   );
 }

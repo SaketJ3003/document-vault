@@ -4,95 +4,100 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { Button, buttonClass } from '../components/Button';
 import { DocumentDetails } from '../components/DocumentDetails';
 import { DocumentLinks } from '../components/DocumentLinks';
-import { DocumentPicture } from '../components/DocumentPicture';
-import { ShortHeader } from '../components/Layout';
+import { Folder, FolderShape } from '../components/Folder';
 import { Message } from '../components/Message';
+import { PaperLines } from '../components/PaperSheet';
 import { SharePanel } from '../components/SharePanel';
-import { CategoryBadge, Icon } from '../components/ui/Icon';
-import { Skeleton } from '../components/ui/surfaces';
 import { ApiError, fileUrl, getDocument, type VaultDocument } from '../lib/api';
+import { describeDocument } from '../lib/format';
+import { drawPicture } from '../lib/picture';
+import { useLinks } from '../lib/useLinks';
 
 export function DocumentPage() {
   const { id = '' } = useParams();
   const document = useQuery({ queryKey: ['document', id], queryFn: () => getDocument(id), retry: false });
 
+  if (document.isError) {
+    return <Problem error={document.error} onRetry={() => document.refetch()} />;
+  }
   return (
-    <>
-      <ShortHeader />
-      {document.isPending && <Loading />}
-      {document.isError && <Problem error={document.error} onRetry={() => document.refetch()} />}
-      {document.data && <OpenDocument key={id} document={document.data} />}
-    </>
+    <main className="page-width pt-3 pb-14">
+      <Link to="/vault" className="mb-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-4 hover:decoration-2">
+        Back to vault
+      </Link>
+      {document.data ? (
+        <OpenDocument key={id} document={document.data} />
+      ) : (
+        <>
+          <p role="status" className="sr-only">
+            Opening the document…
+          </p>
+          <FolderShape className="h-120" />
+        </>
+      )}
+    </main>
   );
 }
 
-const page = 'mx-auto max-w-6xl px-5 pt-5 pb-16 sm:px-8 sm:pb-24';
-const columns = 'mt-8 grid gap-x-10 gap-y-10 md:grid-cols-[1.35fr_1fr] lg:gap-x-14';
-
+/** The page is one large open folder: the paper on the left, its links on the right, its name on the front. */
 function OpenDocument({ document }: { document: VaultDocument }) {
   const [sharing, setSharing] = useState(false);
+  const links = useLinks(document.id);
+  const picture = useQuery({
+    queryKey: ['picture', document.id, 'large'],
+    queryFn: () => drawPicture(document, 1100),
+    staleTime: Infinity, // a stored file never changes
+    retry: false,
+  });
 
   return (
-    <main className={page}>
-      <Link
-        to="/vault"
-        className="-ml-1 inline-flex min-h-11 items-center gap-1.5 font-semibold text-teal underline-offset-4 hover:underline"
+    <>
+      <Folder
+        live={Boolean(links.open?.length)}
+        tab="w-[34%]"
+        front="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 py-4 sm:flex-nowrap sm:px-7 sm:py-5"
+        back={
+          <div className="grid items-start gap-x-9 gap-y-6 px-5 pt-5 sm:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] sm:px-7 sm:pt-6">
+            <div className="h-64 overflow-hidden bg-sheet text-sheet-ink sm:h-100">
+              {picture.data ? (
+                <img
+                  src={picture.data.src}
+                  width={picture.data.width}
+                  height={picture.data.height}
+                  alt={`First page of ${document.name}`}
+                  className="h-auto w-full"
+                />
+              ) : (
+                <div className="p-6">
+                  {picture.isError && (
+                    <p className="mb-5 font-medium">There is no picture of this file, but you can still open it.</p>
+                  )}
+                  <PaperLines />
+                </div>
+              )}
+            </div>
+            <DocumentLinks {...links} />
+          </div>
+        }
       >
-        <Icon name="down" className="size-5 rotate-90" />
-        Vault
-      </Link>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-10 gap-y-6">
-        <div className="flex min-w-0 flex-1 basis-80 items-center gap-4 sm:gap-5">
-          <CategoryBadge category={document.category} className="size-14 sm:size-16" />
-          <h1 className="min-w-0 text-[2rem] leading-[1.1] font-light tracking-tight text-balance break-words sm:text-5xl">
+        <div className="min-w-0">
+          <h1 className="line-clamp-3 text-[clamp(1.5rem,2.6vw,1.875rem)] leading-[1.1] font-bold tracking-[-0.03em] break-words">
             {document.name}
           </h1>
+          <p className="mt-0.5">{describeDocument(document)}</p>
         </div>
-        <div className="flex w-full gap-3 sm:w-auto">
-          <Button icon="boat" className="flex-1" onClick={() => setSharing(true)}>
+        <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
+          <Button onClick={() => setSharing(true)} className="sm:min-h-10 sm:px-5">
             Share
           </Button>
-          <a href={`${fileUrl(document.id)}?download=1`} className={`${buttonClass('quiet')} flex-1`}>
-            <Icon name="download" className="size-5.5 text-teal" />
+          <a href={`${fileUrl(document.id)}?download=1`} className={`${buttonClass('second')} sm:min-h-10`}>
             Download
           </a>
         </div>
-      </div>
-      <div className={columns}>
-        <DocumentPicture document={document} />
-        <div className="grid min-w-0 content-start gap-10">
-          <DocumentLinks document={document} />
-          <DocumentDetails document={document} />
-        </div>
-      </div>
+      </Folder>
+      <DocumentDetails document={document} pages={picture.data?.pages} />
       {sharing && <SharePanel document={document} onClose={() => setSharing(false)} />}
-    </main>
-  );
-}
-
-/** The same shapes as the finished page, so nothing jumps. */
-function Loading() {
-  return (
-    <main className={page}>
-      <p role="status" className="sr-only">
-        Opening the document…
-      </p>
-      <Skeleton className="mt-3 h-5 w-20 rounded-full" />
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-6">
-        <div className="flex flex-1 basis-80 items-center gap-5">
-          <Skeleton className="size-14 rounded-paper sm:size-16" />
-          <Skeleton className="h-10 w-3/5 rounded-full" />
-        </div>
-        <Skeleton className="h-13 w-full rounded-full sm:w-76" />
-      </div>
-      <div className={columns}>
-        <Skeleton className="h-[calc(40dvh+2.5rem)] rounded-card md:h-auto md:aspect-[1/1.35]" />
-        <div className="grid content-start gap-10">
-          <Skeleton className="mt-16 h-52 rounded-card" />
-          <Skeleton className="mt-16 h-52 rounded-card" />
-        </div>
-      </div>
-    </main>
+    </>
   );
 }
 

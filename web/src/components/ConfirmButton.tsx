@@ -1,43 +1,41 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Button } from './Button';
+import { Button, type Look } from './Button';
 import { closeDialog, Dialog } from './ui/Dialog';
-import type { IconName } from './ui/Icon';
+import { ErrorText } from './ui/ErrorText';
 
 type Props = {
   label: string;
-  icon?: IconName;
+  look: Look;
   className?: string;
   question: string;
   text: string;
   confirm: string;
+  /** The words on the button while it works. */
+  working: string;
   keep: string;
   action: () => Promise<unknown>;
 };
 
 /** A button that asks before it does something that cannot be undone. */
-export function ConfirmButton({ label, icon, className, question, text, confirm, keep, action }: Props) {
+export function ConfirmButton({ label, look, className, question, text, confirm, working, keep, action }: Props) {
   const [asking, setAsking] = useState(false);
   const running = useMutation({ mutationFn: action });
 
   return (
     <>
-      <Button look="text" icon={icon} onClick={() => setAsking(true)} className={className}>
+      <Button look={look} onClick={() => setAsking(true)} className={className}>
         {label}
       </Button>
       {asking && (
         <Dialog title={question} onClose={() => setAsking(false)}>
-          <p className="-mt-2 text-soft">{text}</p>
-          {running.isError && (
-            <p role="alert" className="font-medium">
-              That did not work. Check your connection, then try again.
-            </p>
-          )}
-          <div className="flex flex-wrap gap-3">
-            <Button loading={running.isPending} onClick={() => running.mutate()}>
+          <p>{text}</p>
+          {running.isError && <ErrorText>That did not work. Check your connection, then try again.</ErrorText>}
+          <div className="flex flex-wrap gap-2">
+            <Button loading={running.isPending && working} onClick={() => running.mutate()}>
               {confirm}
             </Button>
-            <Button look="quiet" onClick={closeDialog}>
+            <Button look="second" onClick={closeDialog}>
               {keep}
             </Button>
           </div>

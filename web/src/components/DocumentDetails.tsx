@@ -1,125 +1,108 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { CATEGORIES, deleteDocument, updateDocument, type Category, type VaultDocument } from '../lib/api';
-import { describeFile, formatDate } from '../lib/format';
+import { CATEGORIES, deleteDocument, fileUrl, updateDocument, type Category, type VaultDocument } from '../lib/api';
+import { formatDate } from '../lib/format';
+import { CATEGORY_CHOICES } from './AddDocument';
 import { Button } from './Button';
 import { ConfirmButton } from './ConfirmButton';
-import { Select, TextField } from './ui/fields';
-import { Card, Notice } from './ui/surfaces';
+import { closeDialog, Dialog } from './ui/Dialog';
+import { ErrorText } from './ui/ErrorText';
+import { Choices, TextField } from './ui/fields';
 
-/** Name and category as plain text. "Edit" turns them into fields. */
-export function DocumentDetails({ document }: { document: VaultDocument }) {
+/** The facts below the folder, with the buttons to change or delete the paper. */
+export function DocumentDetails({ document, pages = 1 }: { document: VaultDocument; pages?: number }) {
   const [editing, setEditing] = useState(false);
-  const [saved, setSaved] = useState<boolean>(); // empty until the form was closed once
+  const [saved, setSaved] = useState(false);
 
   return (
-    <section aria-labelledby="details-title">
-      <div className="mb-3 flex min-h-13 items-center justify-between gap-4">
-        <h2 id="details-title" className="text-[1.625rem] font-semibold tracking-tight">
-          Details
-        </h2>
-        {!editing && (
-          <Button
-            look="text"
-            icon="edit"
-            className="-mr-3"
-            autoFocus={saved !== undefined} // the keyboard continues here after the form closes
-            onClick={() => {
-              setSaved(false);
-              setEditing(true);
-            }}
-          >
-            Edit
-          </Button>
-        )}
-      </div>
-      <Card>
-        {editing ? (
-          <EditForm
-            document={document}
-            onClose={(wasSaved) => {
-              setSaved(wasSaved);
-              setEditing(false);
-            }}
-          />
-        ) : (
-          <dl className="grid gap-4">
-            <Fact label="Name" value={document.name} />
-            <Fact label="Category" value={CATEGORIES[document.category]} />
-            <Fact label="File" value={describeFile(document)} />
-            <Fact label="Added" value={formatDate(document.createdAt)} />
-          </dl>
-        )}
-        <p role="status" className="mt-4 font-semibold text-teal empty:hidden">
+    <section aria-label="Details" className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+      <dl className="flex flex-wrap gap-x-8 gap-y-3">
+        <Fact label="Category">{CATEGORIES[document.category]}</Fact>
+        <Fact label="Added">{formatDate(document.createdAt)}</Fact>
+        {pages > 1 && <Fact label="Pages">{pages}</Fact>}
+        <Fact label="Whole file">
+          <a href={fileUrl(document.id)} target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:decoration-2">
+            Open
+          </a>
+        </Fact>
+      </dl>
+      <div className="flex flex-wrap items-center gap-2">
+        <p role="status" className="mr-2 font-semibold empty:hidden">
           {saved && 'Changes saved'}
         </p>
-      </Card>
-      <DeleteDocument document={document} />
+        <Button
+          look="second"
+          onClick={() => {
+            setSaved(false);
+            setEditing(true);
+          }}
+        >
+          Edit details
+        </Button>
+        <DeleteDocument document={document} />
+      </div>
+      {editing && <EditWindow document={document} onSaved={() => setSaved(true)} onClose={() => setEditing(false)} />}
     </section>
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[6rem_1fr] gap-4">
-      <dt className="text-soft">{label}</dt>
-      <dd className="min-w-0 font-medium break-words">{value}</dd>
+    <div>
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="font-semibold">{children}</dd>
     </div>
   );
 }
 
-function EditForm({ document, onClose }: { document: VaultDocument; onClose: (saved: boolean) => void }) {
+type EditWindowProps = { document: VaultDocument; onSaved: () => void; onClose: () => void };
+
+function EditWindow({ document, onSaved, onClose }: EditWindowProps) {
   const [name, setName] = useState(document.name);
   const [category, setCategory] = useState<Category>(document.category);
   const queryClient = useQueryClient();
   const saving = useMutation({
     mutationFn: () => updateDocument(document.id, { name, category }),
-    onSuccess: async (saved) => {
-      queryClient.setQueryData(['document', saved.id], saved);
-      onClose(true);
-      await queryClient.invalidateQueries({ queryKey: ['documents'] });
+    onSuccess: (changed) => {
+      queryClient.setQueryData(['document', changed.id], changed);
+      onSaved();
+      onClose();
+      queryClient.invalidateQueries({ queryKey: ['links'] }); // links show the name too
+      return queryClient.invalidateQueries({ queryKey: ['documents'] });
     },
   });
 
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        saving.mutate();
-      }}
-      className="grid gap-5"
-    >
-      <TextField
-        label="Name"
-        required
-        autoFocus
-        maxLength={150}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        error={name.trim() ? undefined : 'Give the document a name.'}
-      />
-      <Select label="Category" value={category} onChange={(event) => setCategory(event.target.value as Category)}>
-        {Object.entries(CATEGORIES).map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </Select>
-      {saving.isError && (
-        <Notice kind="error" title="Your changes were not saved">
-          Check your connection, then try again.
-        </Notice>
-      )}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" look="quiet" disabled={!name.trim()} loading={saving.isPending}>
-          Save changes
-        </Button>
-        <Button look="text" onClick={() => onClose(false)}>
-          Cancel
-        </Button>
-      </div>
-    </form>
+    <Dialog title="Edit details" onClose={onClose}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          saving.mutate();
+        }}
+        className="grid gap-5"
+      >
+        <TextField
+          label="Name"
+          required
+          autoFocus
+          maxLength={150}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          error={name.trim() ? undefined : 'Give the document a name.'}
+        />
+        <Choices legend="Category" options={CATEGORY_CHOICES} value={category} onChange={setCategory} />
+        {saving.isError && <ErrorText>Your changes were not saved. Check your connection, then try again.</ErrorText>}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={!name.trim()} loading={saving.isPending && 'Saving…'}>
+            Save changes
+          </Button>
+          <Button look="second" onClick={closeDialog}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 
@@ -130,11 +113,12 @@ function DeleteDocument({ document }: { document: VaultDocument }) {
   return (
     <ConfirmButton
       label="Delete document"
-      icon="trash"
-      className="mt-3 -ml-3"
+      look="dangerText"
+      className="-mr-1.5"
       question={`Delete “${document.name}”?`}
       text="The file is removed for good and its share links stop working. This cannot be undone."
       confirm="Delete"
+      working="Deleting…"
       keep="Keep it"
       action={async () => {
         await deleteDocument(document.id);

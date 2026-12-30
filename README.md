@@ -4,8 +4,8 @@ A *sandook* is the trunk in which a family keeps its important papers.
 
 Store important documents and share them through links that expire.
 
-**Live: https://document-vault-inp6.onrender.com** Choose "Try demo" to look around without an account. Free hosting
-sleeps when nobody visits, so the first page can take about a minute.
+**Live: https://document-vault-inp6.onrender.com** Free hosting sleeps when nobody visits, so the first page
+can take about a minute.
 
 People often send marksheets, rent agreements and ID papers as chat attachments, where the files stay forever.
 Here you send a link instead. It stops working after a date you choose, or after a number of downloads you choose.
@@ -22,7 +22,7 @@ You can see when it was used, and cancel it at any time.
 - Upload PDF, JPG and PNG files up to 10 MB. Search, filter, preview, rename and delete them.
 - Share a document through a link with an end date, a download limit and an optional password.
 - See the history of each link: opened, downloaded, wrong password. Cancel a link at any time.
-- Try everything in a demo with made-up documents, without an account. Each visitor gets a private copy for 2 hours.
+- See at a glance what is shared: an orange folder has an open link, a blue folder is private.
 - Sign in with Google. Delete your account with all its files whenever you want.
 - Works on phones, in light and dark mode, and respects reduced motion.
 
@@ -57,8 +57,7 @@ A [test](server/test/share-links.test.ts) sends 50 requests at once to a real Po
 **Wrong passwords are counted before they are checked.** Otherwise, many guesses sent together would all be checked
 before the lock begins. After 5 wrong attempts the link locks for 15 minutes.
 
-**No scheduled jobs.** Free hosting sleeps, so a timer may never run. Links are checked at the moment of use, and old
-demos are removed when a new one starts.
+**No scheduled jobs.** Free hosting sleeps, so a timer may never run. Links are checked at the moment of use.
 
 **Somebody else's document does not exist.** The signed-in user's id is part of every query, so another user's item
 returns 404 instead of revealing that it is there.
@@ -69,8 +68,8 @@ returns 404 instead of revealing that it is there.
 
 You need Node.js 24 and Docker.
 
-1. Copy `.env.example` to `.env` and fill in the database values. The Google values are optional: without them you can
-   still use the demo.
+1. Copy `.env.example` to `.env` and fill in the database values. You also need a Google
+   client ID and secret to sign in.
 2. Run:
 
 ```

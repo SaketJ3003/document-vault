@@ -1,96 +1,126 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Boat } from '../components/art/Boat';
 import { Button, buttonClass } from '../components/Button';
-import { ShortHeader } from '../components/Layout';
-import { LinkCard } from '../components/LinkCard';
-import { PaperName } from '../components/PaperName';
-import { Notice, Skeleton } from '../components/ui/surfaces';
-import { listLinks, type ShareLink } from '../lib/api';
-import { useCategory } from '../lib/useCategory';
-
-const grid = 'grid items-start gap-5 lg:grid-cols-2';
+import { CancelLink } from '../components/CancelLink';
+import { NeedsPassword } from '../components/DocumentLinks';
+import { Folder, FolderShape } from '../components/Folder';
+import { ErrorText, LoadError } from '../components/ui/ErrorText';
+import { getLinkHistory, type ShareLink } from '../lib/api';
+import { downloadsLeft, ENDED_TEXT, EVENT_TEXT, formatDateTime, timeLeft } from '../lib/format';
+import { useLinks } from '../lib/useLinks';
 
 export function LinksPage() {
-  const links = useQuery({ queryKey: ['links'], queryFn: () => listLinks() });
-  const active = links.data?.filter((link) => link.status === 'ACTIVE') ?? [];
-  const ended = links.data?.filter((link) => link.status !== 'ACTIVE') ?? [];
+  const { query, open = [], ended = [], now } = useLinks();
 
   return (
-    <>
-      <ShortHeader />
-      <main className="mx-auto max-w-6xl px-5 pt-7 pb-16 sm:px-8 sm:pt-10 sm:pb-24">
-        <h1 className="flex min-h-13 items-center text-[2.6rem] leading-none font-light tracking-tight sm:text-5xl">
-          Shared links
-        </h1>
-        <div className="mt-7 grid gap-12">
-          {links.isPending && (
-            <>
-              <p role="status" className="sr-only">
-                Loading your links…
-              </p>
-              <div>
-                <Skeleton className="mb-4 h-8 w-40 rounded-full" />
-                <div className={grid}>
-                  <Skeleton className="h-64 rounded-card" />
-                  <Skeleton className="h-64 rounded-card" />
-                </div>
-              </div>
-            </>
-          )}
-          {links.isError && (
-            <Notice
-              kind="error"
-              title="Your links did not load"
-              action={
-                <Button look="quiet" onClick={() => links.refetch()}>
-                  Try again
-                </Button>
-              }
-            >
-              Check your connection, then try again.
-            </Notice>
-          )}
-          {links.data?.length === 0 && <NothingShared />}
-          {active.length > 0 && <LinkGroup title="Sailing now" links={active} />}
-          {ended.length > 0 && <LinkGroup title="Ended" links={ended} />}
+    <main className="page-width grid gap-8 pt-6 pb-14">
+      <h1 className="page-title">Shared links</h1>
+      {query.isPending && (
+        <>
+          <p role="status" className="sr-only">
+            Loading your links…
+          </p>
+          <FolderShape className="h-32" />
+        </>
+      )}
+      {query.isError && <LoadError what="Your links" onRetry={() => query.refetch()} />}
+      {query.data?.length === 0 && (
+        <div>
+          <h2 className="section-title">You have not shared anything yet.</h2>
+          <p className="mt-1 mb-4 text-muted">Open a paper and press Share. Its link appears here until it closes.</p>
+          <Link to="/vault" className={buttonClass()}>
+            Open vault
+          </Link>
         </div>
-      </main>
-    </>
+      )}
+      {open.length > 0 && (
+        <LinkGroup title="Open now">
+          {open.map((link) => (
+            <LinkFolder key={link.id} link={link} left={timeLeft(link.expiresAt, now)} />
+          ))}
+        </LinkGroup>
+      )}
+      {ended.length > 0 && (
+        <LinkGroup title="Ended">
+          {ended.map((link) => (
+            <LinkFolder key={link.id} link={link} />
+          ))}
+        </LinkGroup>
+      )}
+    </main>
   );
 }
 
-function LinkGroup({ title, links }: { title: string; links: ShareLink[] }) {
+function LinkGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="mb-4 text-[1.625rem] font-semibold tracking-tight">{title}</h2>
-      <ul className={grid}>
-        {links.map((link) => (
-          <PaperLink key={link.id} link={link} />
-        ))}
-      </ul>
+      <h2 className="section-title mb-3">{title}</h2>
+      <ul className="grid gap-3.5">{children}</ul>
     </section>
   );
 }
 
-function PaperLink({ link }: { link: ShareLink }) {
-  const category = useCategory(link.document.id);
-  return <LinkCard link={link} category={category} paper={<PaperName document={link.document} category={category} />} />;
+/** One share link. left is how much time it still has, and missing when it has ended. */
+function LinkFolder({ link, left }: { link: ShareLink; left?: string }) {
+  const [showHistory, setShowHistory] = useState(false);
+
+  return (
+    <li>
+      <Folder live={Boolean(left)} tab="w-[42%] sm:w-[26%]" front="px-4 py-3.5 sm:px-5">
+        <div className="grid items-center gap-x-6 gap-y-3 sm:grid-cols-[1.6fr_1fr_13rem]">
+          <div className="min-w-0">
+            <h3 className="line-clamp-2 text-lg leading-[1.15] font-bold tracking-[-0.02em] break-words">
+              <Link to={`/documents/${link.document.id}`} className="underline-offset-4 hover:underline">
+                {link.document.name}
+              </Link>
+            </h3>
+            <p className="text-sm">Created {formatDateTime(link.createdAt)}</p>
+          </div>
+          <div>
+            {left ? (
+              <>
+                <p className="text-[22px] leading-[1.15] font-bold tracking-[-0.02em]">{left}</p>
+                <p className="font-medium">{downloadsLeft(link)}</p>
+              </>
+            ) : (
+              <p className="text-base font-bold">{ENDED_TEXT[link.status]}</p>
+            )}
+            {link.hasPassword && <NeedsPassword />}
+          </div>
+          <div className="flex gap-2 max-sm:*:flex-1 sm:justify-end">
+            <Button aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}>
+              {showHistory ? 'Hide history' : 'History'}
+            </Button>
+            {left && <CancelLink link={link} />}
+          </div>
+        </div>
+        {showHistory && <LinkHistory linkId={link.id} />}
+      </Folder>
+    </li>
+  );
 }
 
-function NothingShared() {
+function LinkHistory({ linkId }: { linkId: string }) {
+  const history = useQuery({ queryKey: ['links', linkId, 'history'], queryFn: () => getLinkHistory(linkId) });
+
   return (
-    <div className="grid justify-items-center rounded-card bg-wash px-6 py-14 text-center">
-      <div data-category="RENT" className="w-32">
-        <Boat folded="category" className="w-full" />
-      </div>
-      <h2 className="mt-7 text-3xl font-light tracking-tight">You have not shared anything</h2>
-      <p className="mt-3 max-w-[44ch] text-soft">
-        Open a paper and press “Share”. It sails out as a link that closes by itself, and you can follow it here.
-      </p>
-      <Link to="/vault" className={`mt-6 ${buttonClass()}`}>
-        Open your vault
-      </Link>
+    <div className="mt-3.5 border-t-[1.5px] border-ink pt-2.5">
+      {history.isPending && <p role="status">Loading history…</p>}
+      {history.isError && <ErrorText>The history did not load. Hide it and try again.</ErrorText>}
+      {history.data?.length === 0 && <p>Nobody has opened this link yet.</p>}
+      <ul className="grid gap-1.5">
+        {history.data?.map((event) => (
+          <li key={event.id} className="flex flex-wrap gap-x-4">
+            <time dateTime={event.createdAt} className="w-32 font-bold">
+              {formatDateTime(event.createdAt)}
+            </time>
+            <span>
+              {EVENT_TEXT[event.type]}, {event.device}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -31,7 +31,6 @@ export type Me = {
   name: string;
   email: string | null;
   avatarUrl: string | null;
-  isDemo: boolean;
   storageUsedBytes: number;
   storageLimitBytes: number;
 };
@@ -46,10 +45,6 @@ export async function getMe(): Promise<Me | null> {
     }
     throw error;
   }
-}
-
-export async function startDemo(): Promise<void> {
-  await request('/auth/demo', { method: 'POST' });
 }
 
 export async function deleteAccount(): Promise<void> {
@@ -89,7 +84,7 @@ export async function getDocument(id: string): Promise<VaultDocument> {
 }
 
 /** Uses XMLHttpRequest, because fetch cannot tell how much of a file has been sent. */
-export function uploadDocument(file: File, onProgress: (percent: number) => void): Promise<void> {
+export function uploadDocument(file: File, onProgress: (percent: number) => void): Promise<VaultDocument> {
   const body = new FormData();
   body.append('file', file);
 
@@ -99,7 +94,7 @@ export function uploadDocument(file: File, onProgress: (percent: number) => void
     upload.responseType = 'json';
     upload.upload.onprogress = ({ loaded, total }) => onProgress(Math.round((loaded / total) * 100));
     upload.onload = () =>
-      upload.status < 300 ? resolve() : reject(new ApiError(upload.status, upload.response?.message ?? ''));
+      upload.status < 300 ? resolve(upload.response) : reject(new ApiError(upload.status, upload.response?.message ?? ''));
     upload.onerror = () => reject(new Error('No connection'));
     upload.send(body);
   });
@@ -132,6 +127,7 @@ export type ShareLink = {
   maxDownloads: number;
   downloadsUsed: number;
   createdAt: string;
+  cancelledAt: string | null;
   document: { id: string; name: string };
 };
 
