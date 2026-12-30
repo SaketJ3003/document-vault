@@ -39,24 +39,40 @@
 }
 
 [data-category='MARKSHEET'] {
-  --category: light-dark(#ffe0e6, #43202c);
-  --category-ink: light-dark(#b4234a, #ff9db4);
+  --paper: #ffe0e6;
+  --paper-ink: #b4234a;
+  --category: light-dark(var(--paper), #43202c);
+  --category-ink: light-dark(var(--paper-ink), #ff9db4);
 }
 [data-category='BILL'] {
-  --category: light-dark(#ffedb8, #3d3014);
-  --category-ink: light-dark(#8a5a00, #ffd166);
+  --paper: #ffedb8;
+  --paper-ink: #8a5a00;
+  --category: light-dark(var(--paper), #3d3014);
+  --category-ink: light-dark(var(--paper-ink), #ffd166);
 }
 [data-category='INSURANCE'] {
-  --category: light-dark(#d3f2e1, #173a2b);
-  --category-ink: light-dark(#17714a, #7fddb0);
+  --paper: #d3f2e1;
+  --paper-ink: #17714a;
+  --category: light-dark(var(--paper), #173a2b);
+  --category-ink: light-dark(var(--paper-ink), #7fddb0);
 }
 [data-category='RENT'] {
-  --category: light-dark(#dce8ff, #1d2e54);
-  --category-ink: light-dark(#2456c7, #a3c2ff);
+  --paper: #dce8ff;
+  --paper-ink: #2456c7;
+  --category: light-dark(var(--paper), #1d2e54);
+  --category-ink: light-dark(var(--paper-ink), #a3c2ff);
 }
 [data-category='OTHER'] {
-  --category: light-dark(#eae1ff, #30264f);
-  --category-ink: light-dark(#6941c0, #c9b3ff);
+  --paper: #eae1ff;
+  --paper-ink: #6941c0;
+  --category: light-dark(var(--paper), #30264f);
+  --category-ink: light-dark(var(--paper-ink), #c9b3ff);
+}
+
+/* Drawings with this class keep the bright paper colours in dark mode. */
+.scheme-light {
+  --category: var(--paper);
+  --category-ink: var(--paper-ink);
 }
 
 :root {

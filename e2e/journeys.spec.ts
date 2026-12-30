@@ -52,3 +52,10 @@ for (const start of ['/', '/login']) {
     }
   });
 }
+
+test('paper boats stay bright in dark mode', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.goto('/');
+  const boat = page.getByRole('img', { name: /sails away as a boat/ }).locator('svg path').nth(2);
+  await expect(boat).toHaveCSS('fill', 'rgb(220, 232, 255)');
+});

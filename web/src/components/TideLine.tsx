@@ -36,7 +36,7 @@ export function TideLine({ createdAt, expiresAt, downloadsLeft, maxDownloads, ca
       {left > 0 && (
         <div
           data-category={category}
-          className="absolute top-0 w-9 not-data-category:[--category-ink:var(--color-teal)] not-data-category:[--category:var(--color-wash)]"
+          className="absolute top-0 w-9 not-data-category:[--paper-ink:#0b5d5b] not-data-category:[--paper:#e3f1ee]"
           style={{ left: `calc((100% - 2.25rem) * ${left})` }}
         >
           <Boat folded="category" className="w-full" />
