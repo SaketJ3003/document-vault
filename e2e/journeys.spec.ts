@@ -4,12 +4,12 @@ import { expect, test } from '@playwright/test';
 test('a link with one download gives the file once, then refuses', async ({ browser, page }) => {
   // The sender starts a demo and shares a document.
   await page.goto('/');
-  await page.getByRole('button', { name: 'Try demo' }).click();
+  await page.getByRole('button', { name: 'Try demo' }).first().click();
   await expect(page.getByText('You are in the demo')).toBeVisible();
 
   await page.getByRole('link', { name: 'Open vault' }).click();
   await page.getByRole('link', { name: /Health insurance policy/ }).click();
-  await page.getByRole('button', { name: 'Create link' }).click();
+  await page.getByRole('button', { name: 'Share' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Downloads allowed')).toHaveValue('1');
   await dialog.getByRole('button', { name: 'Create link' }).click();
@@ -35,7 +35,8 @@ test('a link with one download gives the file once, then refuses', async ({ brow
 
   // The sender sees what happened.
   await page.goto('/home');
-  await expect(page.getByText('File downloaded: Health insurance policy')).toBeVisible();
+  const downloads = page.getByRole('listitem').filter({ hasText: 'File downloaded' });
+  await expect(downloads.filter({ hasText: 'Health insurance policy' })).toBeVisible();
 });
 
 for (const start of ['/', '/login']) {

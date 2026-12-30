@@ -1,19 +1,62 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/hanken-grotesk';
 
-/* Every colour in the app. light-dark(a, b) uses a in light mode and b in dark mode. */
+/* dark: follows the choice in Settings, or else the device. */
+@custom-variant dark {
+  :root[data-theme='dark'] & {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) & {
+      @slot;
+    }
+  }
+}
+
+/* The design rules are in DESIGN.md. light-dark(a, b) uses a in light mode and b in dark mode. */
 @theme {
   --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
   --color-page: light-dark(#f6faf9, #0b1a1b);
-  --color-panel: light-dark(#ffffff, #112526);
-  --color-ink: light-dark(#0f2e2e, #e4f2f0);
-  --color-soft: light-dark(#4c6968, #9dbab7);
-  --color-line: light-dark(#cfe0dd, #244042);
-  --color-wash: light-dark(#dff0ec, #17393a);
-  --color-deep: light-dark(#0b5d5b, #0d4947);
-  --color-water: light-dark(#7cc4bb, #4fa79e);
-  --color-coral: #ff6b4a;
-  --color-coral-ink: #2b0d05;
+  --color-panel: light-dark(#ffffff, #132a2b);
+  --color-ink: light-dark(#0f2e2e, #e6f3f1);
+  --color-soft: light-dark(#456160, #a9c4c1);
+  --color-line: light-dark(#d3e3e0, #26444a);
+  --color-wash: light-dark(#e3f1ee, #1a3839);
+  --color-teal: light-dark(#0b5d5b, #6fc2ba); /* links, icons and the tide line */
+  --color-deep: #0b5d5b; /* large areas with white text */
+  --color-water: #6fc2ba;
+  --color-brass: #ffd166; /* the metal on the trunk */
+  --color-coral: #ff6b4a; /* only the main button, and links about to end */
+  --color-coral-ink: #0f2e2e;
+  --radius-card: 28px;
+  --radius-paper: 16px;
+}
+
+/* The colours of the nearest element with data-category. */
+@theme inline {
+  --color-category: var(--category);
+  --color-category-ink: var(--category-ink);
+}
+
+[data-category='MARKSHEET'] {
+  --category: light-dark(#ffe0e6, #43202c);
+  --category-ink: light-dark(#b4234a, #ff9db4);
+}
+[data-category='BILL'] {
+  --category: light-dark(#ffedb8, #3d3014);
+  --category-ink: light-dark(#8a5a00, #ffd166);
+}
+[data-category='INSURANCE'] {
+  --category: light-dark(#d3f2e1, #173a2b);
+  --category-ink: light-dark(#17714a, #7fddb0);
+}
+[data-category='RENT'] {
+  --category: light-dark(#dce8ff, #1d2e54);
+  --category-ink: light-dark(#2456c7, #a3c2ff);
+}
+[data-category='OTHER'] {
+  --category: light-dark(#eae1ff, #30264f);
+  --category-ink: light-dark(#6941c0, #c9b3ff);
 }
 
 :root {
@@ -29,11 +72,33 @@
 body {
   background: var(--color-page);
   color: var(--color-ink);
+  font-size: 17px;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-coral);
+  outline: 3px solid var(--color-teal);
   outline-offset: 3px;
+}
+.bg-deep :focus-visible {
+  outline-color: white;
+}
+
+/* Loading shapes breathe slowly. */
+@keyframes breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* A boat on small waves. */
+@keyframes rock {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg) translateY(3px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

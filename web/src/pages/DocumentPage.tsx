@@ -1,183 +1,117 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
-import { Button } from '../components/Button';
-import { ConfirmButton } from '../components/ConfirmButton';
-import { PageHeader } from '../components/Layout';
+import { Link, useNavigate, useParams } from 'react-router';
+import { Button, buttonClass } from '../components/Button';
+import { DocumentDetails } from '../components/DocumentDetails';
+import { DocumentLinks } from '../components/DocumentLinks';
+import { DocumentPicture } from '../components/DocumentPicture';
+import { ShortHeader } from '../components/Layout';
 import { Message } from '../components/Message';
-import { ShareSection } from '../components/ShareSection';
-import {
-  ApiError,
-  CATEGORIES,
-  deleteDocument,
-  fileUrl,
-  getDocument,
-  updateDocument,
-  type Category,
-  type VaultDocument,
-} from '../lib/api';
-import { describeFile, formatDate } from '../lib/format';
+import { SharePanel } from '../components/SharePanel';
+import { CategoryBadge, Icon } from '../components/ui/Icon';
+import { Skeleton } from '../components/ui/surfaces';
+import { ApiError, fileUrl, getDocument, type VaultDocument } from '../lib/api';
 
 export function DocumentPage() {
   const { id = '' } = useParams();
-  const navigate = useNavigate();
   const document = useQuery({ queryKey: ['document', id], queryFn: () => getDocument(id), retry: false });
-
-  if (document.isPending) {
-    return <Message title="Opening the document…" />;
-  }
-  if (document.isError) {
-    // 400 means the address does not contain a valid id.
-    const missing = document.error instanceof ApiError && [400, 404].includes(document.error.status);
-    return missing ? (
-      <Message
-        title="This document does not exist"
-        text="It may have been deleted."
-        action={{ label: 'Go to Vault', onClick: () => navigate('/vault') }}
-      />
-    ) : (
-      <Message
-        title="The document could not be opened"
-        text="Check your connection, then try again."
-        action={{ label: 'Try again', onClick: () => document.refetch() }}
-      />
-    );
-  }
 
   return (
     <>
-      <PageHeader title={document.data.name}>
-        <a
-          href={`${fileUrl(id)}?download=1`}
-          className="flex min-h-12 items-center rounded-full bg-coral px-6 font-semibold text-coral-ink hover:brightness-105"
-        >
-          Download
-        </a>
-      </PageHeader>
-      <main className="mx-auto grid max-w-6xl gap-12 px-5 py-10 sm:px-8 md:grid-cols-[1.6fr_1fr]">
-        <div className="grid min-w-0 content-start gap-12">
-          <Preview document={document.data} />
-          <ShareSection documentId={document.data.id} />
-        </div>
-        <div className="grid content-start gap-10">
-          <Details key={document.data.id} document={document.data} />
-          <DeleteDocument document={document.data} />
-        </div>
-      </main>
+      <ShortHeader />
+      {document.isPending && <Loading />}
+      {document.isError && <Problem error={document.error} onRetry={() => document.refetch()} />}
+      {document.data && <OpenDocument key={id} document={document.data} />}
     </>
   );
 }
 
-function Preview({ document }: { document: VaultDocument }) {
+const page = 'mx-auto max-w-6xl px-5 pt-5 pb-16 sm:px-8 sm:pb-24';
+const columns = 'mt-8 grid gap-x-10 gap-y-10 md:grid-cols-[1.35fr_1fr] lg:gap-x-14';
+
+function OpenDocument({ document }: { document: VaultDocument }) {
+  const [sharing, setSharing] = useState(false);
+
   return (
-    <section aria-label="Preview" className="min-w-0">
-      {document.mimeType === 'application/pdf' ? (
-        <iframe
-          src={fileUrl(document.id)}
-          title={`Preview of ${document.name}`}
-          className="h-[70dvh] w-full rounded-2xl border border-line bg-white"
-        />
-      ) : (
-        <img
-          src={fileUrl(document.id)}
-          alt={`Preview of ${document.name}`}
-          className="max-h-[80dvh] rounded-2xl border border-line"
-        />
-      )}
-      <a
-        href={fileUrl(document.id)}
-        target="_blank"
-        rel="noreferrer"
-        className="mt-3 inline-flex min-h-11 items-center underline underline-offset-4"
+    <main className={page}>
+      <Link
+        to="/vault"
+        className="-ml-1 inline-flex min-h-11 items-center gap-1.5 font-semibold text-teal underline-offset-4 hover:underline"
       >
-        Open in a new tab
-      </a>
-    </section>
+        <Icon name="down" className="size-5 rotate-90" />
+        Vault
+      </Link>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-10 gap-y-6">
+        <div className="flex min-w-0 flex-1 basis-80 items-center gap-4 sm:gap-5">
+          <CategoryBadge category={document.category} className="size-14 sm:size-16" />
+          <h1 className="min-w-0 text-[2rem] leading-[1.1] font-light tracking-tight text-balance break-words sm:text-5xl">
+            {document.name}
+          </h1>
+        </div>
+        <div className="flex w-full gap-3 sm:w-auto">
+          <Button icon="boat" className="flex-1" onClick={() => setSharing(true)}>
+            Share
+          </Button>
+          <a href={`${fileUrl(document.id)}?download=1`} className={`${buttonClass('quiet')} flex-1`}>
+            <Icon name="download" className="size-5.5 text-teal" />
+            Download
+          </a>
+        </div>
+      </div>
+      <div className={columns}>
+        <DocumentPicture document={document} />
+        <div className="grid min-w-0 content-start gap-10">
+          <DocumentLinks document={document} />
+          <DocumentDetails document={document} />
+        </div>
+      </div>
+      {sharing && <SharePanel document={document} onClose={() => setSharing(false)} />}
+    </main>
   );
 }
 
-function Details({ document }: { document: VaultDocument }) {
-  const [name, setName] = useState(document.name);
-  const [category, setCategory] = useState<Category>(document.category);
-  const queryClient = useQueryClient();
-  const saving = useMutation({
-    mutationFn: () => updateDocument(document.id, { name, category }),
-    onSuccess: (saved) => {
-      setName(saved.name); // the server trims spaces
-      queryClient.setQueryData(['document', saved.id], saved);
-      return queryClient.invalidateQueries({ queryKey: ['documents'] });
-    },
-  });
-  const changed = name.trim() !== document.name || category !== document.category;
-  const field = 'mt-1 min-h-12 w-full rounded-xl border border-line bg-panel px-4';
-
+/** The same shapes as the finished page, so nothing jumps. */
+function Loading() {
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        saving.mutate();
-      }}
-      className="grid gap-5"
-    >
-      <h2 className="text-xl font-medium">Details</h2>
-      <label>
-        Name
-        <input
-          required
-          maxLength={150}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          className={field}
-        />
-      </label>
-      <label>
-        Category
-        <select
-          value={category}
-          onChange={(event) => setCategory(event.target.value as Category)}
-          className={field}
-        >
-          {Object.entries(CATEGORIES).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="text-soft">
-        {describeFile(document)}. Uploaded {formatDate(document.createdAt)}.
+    <main className={page}>
+      <p role="status" className="sr-only">
+        Opening the document…
       </p>
-      <Button type="submit" look="quiet" disabled={!changed || !name.trim() || saving.isPending}>
-        {saving.isPending ? 'Saving…' : 'Save changes'}
-      </Button>
-      <p role="status">
-        {saving.isError && `Not saved: ${saving.error.message}`}
-        {saving.isSuccess && !changed && 'Changes saved'}
-      </p>
-    </form>
+      <Skeleton className="mt-3 h-5 w-20 rounded-full" />
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-6">
+        <div className="flex flex-1 basis-80 items-center gap-5">
+          <Skeleton className="size-14 rounded-paper sm:size-16" />
+          <Skeleton className="h-10 w-3/5 rounded-full" />
+        </div>
+        <Skeleton className="h-13 w-full rounded-full sm:w-76" />
+      </div>
+      <div className={columns}>
+        <Skeleton className="h-[calc(40dvh+2.5rem)] rounded-card md:h-auto md:aspect-[1/1.35]" />
+        <div className="grid content-start gap-10">
+          <Skeleton className="mt-16 h-52 rounded-card" />
+          <Skeleton className="mt-16 h-52 rounded-card" />
+        </div>
+      </div>
+    </main>
   );
 }
 
-function DeleteDocument({ document }: { document: VaultDocument }) {
+function Problem({ error, onRetry }: { error: Error; onRetry: () => void }) {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  // 400 means the address does not contain a valid id.
+  const missing = error instanceof ApiError && [400, 404].includes(error.status);
 
-  return (
-    <section className="border-t border-line pt-8">
-      <ConfirmButton
-        label="Delete document"
-        className="min-h-12 cursor-pointer rounded-full border border-line bg-panel px-6 font-semibold hover:bg-wash"
-        question={`Delete “${document.name}”?`}
-        text="The file is removed for good and its share links stop working. This cannot be undone."
-        confirm="Delete"
-        keep="Keep it"
-        action={async () => {
-          await deleteDocument(document.id);
-          await navigate('/vault');
-          queryClient.removeQueries({ queryKey: ['document', document.id] });
-          await queryClient.invalidateQueries();
-        }}
-      />
-    </section>
+  return missing ? (
+    <Message
+      title="This document does not exist"
+      text="It may have been deleted, or the address is mistyped."
+      action={{ label: 'Go to Vault', onClick: () => navigate('/vault') }}
+    />
+  ) : (
+    <Message
+      title="The document did not open"
+      text="Check your connection, then try again."
+      action={{ label: 'Try again', onClick: onRetry }}
+    />
   );
 }

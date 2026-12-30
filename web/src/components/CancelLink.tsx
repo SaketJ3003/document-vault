@@ -8,7 +8,7 @@ export function CancelLink({ linkId }: { linkId: string }) {
   return (
     <ConfirmButton
       label="Cancel link"
-      className="min-h-11 cursor-pointer underline underline-offset-4"
+      icon="close"
       question="Cancel this link?"
       text="It stops working immediately and cannot be turned on again. Files that were already downloaded are not affected."
       confirm="Cancel link"

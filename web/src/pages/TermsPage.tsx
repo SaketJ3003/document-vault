@@ -5,7 +5,7 @@ export function TermsPage() {
     <TextPage title="Terms of service" updated="29 December 2026">
       <TextSection title="What this is">
         <p>
-          Document Vault is a free personal portfolio project for storing documents and sharing them through
+          Sandook is a free personal portfolio project for storing documents and sharing them through
           links that expire. By using it, you agree to these terms.
         </p>
       </TextSection>

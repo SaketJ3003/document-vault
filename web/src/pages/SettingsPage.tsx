@@ -1,17 +1,18 @@
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '../components/Button';
 import { ConfirmButton } from '../components/ConfirmButton';
-import { PageHeader } from '../components/Layout';
+import { ShortHeader } from '../components/Layout';
+import { Choices } from '../components/ui/fields';
 import { deleteAccount, signOut } from '../lib/api';
-import { getTheme, saveTheme, THEMES, type Theme } from '../lib/theme';
+import { getTheme, saveTheme, type Theme } from '../lib/theme';
 import { useMe } from '../lib/useMe';
 
-const THEME_LABELS: Record<Theme, string> = {
-  system: 'Same as device',
-  light: 'Light',
-  dark: 'Dark',
-};
+const THEME_OPTIONS: { value: Theme; label: string }[] = [
+  { value: 'system', label: 'Same as device' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
 
 export function SettingsPage() {
   const { data: me } = useMe();
@@ -33,83 +34,73 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" />
-      <main className="mx-auto grid max-w-6xl gap-12 px-5 py-10 sm:px-8">
-        <section>
-          <h2 className="mb-4 text-xl font-medium">Profile</h2>
-          <div className="flex items-center gap-4">
-            {me.avatarUrl && (
-              <img
-                src={me.avatarUrl}
-                alt=""
-                referrerPolicy="no-referrer"
-                className="size-14 rounded-full"
-              />
-            )}
-            <div className="min-w-0">
-              <p className="font-semibold">{me.name}</p>
-              <p className="break-words text-soft">{me.email}</p>
+      <ShortHeader />
+      <main className="mx-auto max-w-6xl px-5 pt-7 pb-16 sm:px-8 sm:pt-10 sm:pb-24">
+        <h1 className="flex min-h-13 items-center text-[2.6rem] leading-none font-light tracking-tight sm:text-5xl">
+          Settings
+        </h1>
+        <div className="mt-5">
+          <Setting title="Profile" text={me.isDemo ? 'This demo account is yours alone and closes after 2 hours.' : 'Your name and picture come from Google.'}>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-4">
+              <Avatar name={me.name} url={me.avatarUrl} />
+              <div className="min-w-40 flex-1">
+                <p className="text-lg font-semibold break-words">{me.name}</p>
+                <p className="break-words text-soft">{me.email ?? 'No email address'}</p>
+              </div>
+              <Button look="quiet" loading={signingOut.isPending} onClick={() => signingOut.mutate()}>
+                Sign out
+              </Button>
             </div>
-          </div>
-          <p className="mt-3 text-sm text-soft">
-            {me.isDemo
-              ? 'This is a demo account without an email address.'
-              : 'Your name and picture come from Google.'}
-          </p>
-        </section>
-
-        <fieldset>
-          <legend className="mb-4 text-xl font-medium">Theme</legend>
-          <div className="flex flex-wrap gap-3">
-            {THEMES.map((option) => (
-              <label
-                key={option}
-                className="flex min-h-12 cursor-pointer items-center gap-2 rounded-full border border-line bg-panel px-5 has-checked:border-water has-checked:bg-wash"
-              >
-                <input
-                  type="radio"
-                  name="theme"
-                  checked={theme === option}
-                  onChange={() => chooseTheme(option)}
-                  className="size-4 accent-coral"
-                />
-                {THEME_LABELS[option]}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <section>
-          <h2 className="mb-4 text-xl font-medium">Session</h2>
-          <Button look="quiet" disabled={signingOut.isPending} onClick={() => signingOut.mutate()}>
-            {signingOut.isPending ? 'Signing out…' : 'Sign out'}
-          </Button>
-          {signingOut.isError && (
-            <p role="alert" className="mt-3">
-              Could not sign out. Check your connection and try again.
-            </p>
-          )}
-        </section>
-
-        <section>
-          <h2 className="mb-2 text-xl font-medium">Delete account</h2>
-          <p className="mb-4 max-w-prose text-soft">
-            Removes your documents, links, history and profile from our server.
-          </p>
-          <ConfirmButton
-            label="Delete my account"
-            className="min-h-12 cursor-pointer rounded-full border border-line bg-panel px-6 font-semibold hover:bg-wash"
-            question="Delete your account and all documents?"
-            text="Every file is removed for good and every share link stops working. This cannot be undone."
-            confirm="Delete everything"
-            keep="Keep my account"
-            action={async () => {
-              await deleteAccount();
-              window.location.assign('/');
-            }}
-          />
-        </section>
+            {signingOut.isError && (
+              <p role="alert" className="mt-4 font-medium">
+                That did not work. Check your connection, then try again.
+              </p>
+            )}
+          </Setting>
+          <Setting title="Theme" text="How Sandook looks on this device.">
+            <Choices legend="Theme" hideLegend look="chips" options={THEME_OPTIONS} value={theme} onChange={chooseTheme} />
+          </Setting>
+          <Setting title="Delete account" text="Removes your documents, links, history and profile from our server.">
+            <ConfirmButton
+              label="Delete my account"
+              icon="trash"
+              className="-mx-3"
+              question="Delete your account and all documents?"
+              text="Every file is removed for good and every share link stops working. This cannot be undone."
+              confirm="Delete everything"
+              keep="Keep my account"
+              action={async () => {
+                await deleteAccount();
+                window.location.assign('/');
+              }}
+            />
+          </Setting>
+        </div>
       </main>
     </>
+  );
+}
+
+function Setting({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-x-12 gap-y-5 border-b border-line py-8 last:border-0 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+      <div>
+        <h2 className="text-[1.625rem] leading-tight font-semibold tracking-tight">{title}</h2>
+        <p className="mt-1.5 max-w-[36ch] text-soft">{text}</p>
+      </div>
+      <div className="min-w-0 self-center">{children}</div>
+    </section>
+  );
+}
+
+/** The Google picture, or the first letter of the name. */
+function Avatar({ name, url }: { name: string; url: string | null }) {
+  const shape = 'size-16 shrink-0 rounded-full';
+  return url ? (
+    <img src={url} alt="" referrerPolicy="no-referrer" className={shape} />
+  ) : (
+    <span aria-hidden="true" className={`grid place-items-center bg-deep text-2xl font-semibold text-white ${shape}`}>
+      {name.charAt(0).toUpperCase()}
+    </span>
   );
 }

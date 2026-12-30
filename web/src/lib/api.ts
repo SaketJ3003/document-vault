@@ -88,10 +88,21 @@ export async function getDocument(id: string): Promise<VaultDocument> {
   return (await request(`/documents/${id}`)).json();
 }
 
-export async function uploadDocument(file: File): Promise<VaultDocument> {
+/** Uses XMLHttpRequest, because fetch cannot tell how much of a file has been sent. */
+export function uploadDocument(file: File, onProgress: (percent: number) => void): Promise<void> {
   const body = new FormData();
   body.append('file', file);
-  return (await request('/documents', { method: 'POST', body })).json();
+
+  return new Promise((resolve, reject) => {
+    const upload = new XMLHttpRequest();
+    upload.open('POST', '/api/documents');
+    upload.responseType = 'json';
+    upload.upload.onprogress = ({ loaded, total }) => onProgress(Math.round((loaded / total) * 100));
+    upload.onload = () =>
+      upload.status < 300 ? resolve() : reject(new ApiError(upload.status, upload.response?.message ?? ''));
+    upload.onerror = () => reject(new Error('No connection'));
+    upload.send(body);
+  });
 }
 
 export async function updateDocument(
@@ -106,6 +117,10 @@ export async function deleteDocument(id: string): Promise<void> {
 }
 
 export const fileUrl = (id: string) => `/api/documents/${id}/file`;
+
+export async function getFile(id: string): Promise<Blob> {
+  return (await request(`/documents/${id}/file`)).blob();
+}
 
 export type LinkStatus = 'ACTIVE' | 'CANCELLED' | 'EXPIRED' | 'USED_UP';
 

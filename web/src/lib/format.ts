@@ -44,3 +44,13 @@ export function formatDateTime(date: string): string {
 export function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
 }
+
+/** "20 minutes left", "1 hour left", "3 days left" */
+export function timeLeft(expiresAt: string, now = Date.now()): string {
+  const minutes = Math.max(1, Math.round((new Date(expiresAt).getTime() - now) / 60_000));
+  const hours = Math.round(minutes / 60);
+  if (minutes < 60) {
+    return `${plural(minutes, 'minute')} left`;
+  }
+  return hours < 24 ? `${plural(hours, 'hour')} left` : `${plural(Math.round(hours / 24), 'day')} left`;
+}
